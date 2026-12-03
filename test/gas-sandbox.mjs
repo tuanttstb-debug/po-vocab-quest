@@ -31,7 +31,7 @@ function makeSheet(name) {
   return sh;
 }
 
-export function createGas() {
+export function createGas(opts = {}) {
   const sheets = new Map([['Sheet1', makeSheet('Sheet1')]]);
   const props = new Map();
   const ss = {
@@ -45,10 +45,12 @@ export function createGas() {
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (props.has(k) ? props.get(k) : null), setProperty: (k, v) => props.set(k, String(v)) }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (s) => ({ setMimeType() { return this; }, getContent: () => s }) },
-    console, JSON, Date, Number, String, Object, Array, Error
+    UrlFetchApp: { fetch: (url, o) => { const r = (opts.fetch || (() => ({ code: 500, body: '{}' })))(url, o); return { getResponseCode: () => r.code, getContentText: () => (typeof r.body === 'string' ? r.body : JSON.stringify(r.body)) }; } },
+    Utilities: { sleep() {} },
+    console, JSON, Date, Number, String, Object, Array, Error, Math, encodeURIComponent
   };
   vm.createContext(ctx);
-  for (const f of ['gas/Codec.js', 'gas/Code.js']) vm.runInContext(readFileSync(join(ROOT, f), 'utf8'), ctx, { filename: f });
+  for (const f of ['gas/Codec.js', 'gas/Ai.js', 'gas/Code.js']) vm.runInContext(readFileSync(join(ROOT, f), 'utf8'), ctx, { filename: f });
   const call = (body) => JSON.parse(ctx.doPost({ postData: { contents: typeof body === 'string' ? body : JSON.stringify(body) } }).getContent());
   return { call, sheets, props, ctx };
 }

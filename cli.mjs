@@ -86,6 +86,19 @@ function printResults(r) {
 try {
   switch (cmd) {
     case 'ping': console.log(JSON.stringify(await api('ping'))); break;
+    case 'aiinfo': console.log(JSON.stringify(await api('aiinfo'))); break;
+    case 'review': { // phân tích câu/bài bằng Gemini (không cộng XP) — kiểm AI live
+      const kind = flag('--boss') ? 'boss' : 'sentence', text = args.join(' ').replace(/^--essay\s*/, '');
+      const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'review', token: TOKEN, kind, text, words: [] }), redirect: 'follow' }).then((x) => x.json());
+      if (!r.ok) { console.log('⚠ ' + r.error + (r.code ? ' [' + r.code + ']' : '')); break; }
+      const v = r.review;
+      console.log(`🤖 ${r.model} · ${(r.ms / 1000).toFixed(1)}s · còn ${r.left} lượt — điểm ${v.score}/20
+${v.summary}`);
+      v.issues.forEach((x, i) => console.log(`  ${i + 1}. "${x.original}" → "${x.fix}" (${x.type}) — ${x.why}`));
+      console.log(`✨ ${v.improved}
+🎙 ${v.spoken}` + (v.vocab_tip ? `
+💡 ${v.vocab_tip}` : '')); break;
+    }
     case 'init': {
       if (!API || !TOKEN) throw new Error(`Điền ${SECRET} trước: {"api": "…/exec", "token": "<mã ≥ 12 ký tự>"}`);
       const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'init', token: TOKEN }), redirect: 'follow' }).then((x) => x.json());

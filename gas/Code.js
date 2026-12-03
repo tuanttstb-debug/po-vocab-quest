@@ -2,7 +2,7 @@
  * Gọi: POST body JSON (Content-Type text/plain để tránh CORS preflight) { action, token, ... }.
  * Bảo mật: mã khóa lưu ở Script Properties (PVQ_TOKEN), KHÔNG nằm trong repo. Lần đầu: action 'init' đặt mã (chỉ khi chưa có).
  * Logic game KHÔNG ở đây — chạy ở trình duyệt/CLI (docs/engine.js). Server chỉ lưu/đọc + chống ghi đè (rev). */
-var PVQ_VER = '1.0';
+var PVQ_VER = '1.1';
 
 function doGet() { return pvqJson_({ ok: true, app: 'po-vocab-quest', ver: PVQ_VER }); }
 
@@ -16,6 +16,8 @@ function doPost(e) {
       case 'load': return pvqJson_(pvqLoad_());
       case 'save': return pvqJson_(pvqSave_(req));
       case 'seed': return pvqJson_(pvqSeed_(req));
+      case 'review': return pvqJson_(pvqReview_(req));
+      case 'aiinfo': return pvqJson_({ ok: true, hasKey: !!pvqProps_().getProperty('GEMINI_API_KEY'), chain: pvqAiChain_(), daily: Number(pvqProps_().getProperty('PVQ_AI_DAILY') || 40), used: pvqProps_().getProperty('PVQ_AI_USED') || '' });
       default: return pvqJson_({ ok: false, error: 'action không hợp lệ: ' + req.action });
     }
   } catch (err) {

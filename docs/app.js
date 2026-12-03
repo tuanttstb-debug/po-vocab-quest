@@ -79,14 +79,14 @@
   applyTheme(themePref());
 
   // ───────── API ─────────
-  function api(action, body) {
+  function api(action, body, timeoutMs) {
     var payload = { action: action, token: S.token };
     Object.keys(body || {}).forEach(function (k) { payload[k] = body[k]; });
     var ctl = typeof AbortController === 'function' ? new AbortController() : null;
-    var timer = ctl && setTimeout(function () { ctl.abort(); }, 30000);
+    var timer = ctl && setTimeout(function () { ctl.abort(); }, timeoutMs || 30000);
     return fetch(S.api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload), redirect: 'follow', signal: ctl && ctl.signal })
       .then(function (r) { if (!r.ok) throw new Error('Máy chủ trả lỗi HTTP ' + r.status); return r.json(); })
-      .catch(function (e) { throw new Error(e && e.name === 'AbortError' ? 'Quá 30 giây không có phản hồi từ Google.' : (e && e.message) || String(e)); })
+      .catch(function (e) { throw new Error(e && e.name === 'AbortError' ? 'Quá ' + Math.round((timeoutMs || 30000) / 1000) + ' giây không có phản hồi từ Google.' : (e && e.message) || String(e)); })
       .finally(function () { if (timer) clearTimeout(timer); });
   }
   function isAuthErr(msg) { return /Sai mã|Chưa khởi tạo/.test(msg || ''); }
@@ -448,37 +448,108 @@
       '<section class="card result-head">' + scoreRing(r.score, r.total) + '<h1>' + title + '</h1>' +
       '<p class="muted" style="margin:0">' + c.right + ' đúng · ' + c.near + ' gần đúng · ' + c.wrong + ' sai' + (r.firstToday ? '' : ' · đã tính thưởng ngày trước đó') + '</p>' +
       '<div class="gains">' + gainsHtml(P.before, r.rewards) + '</div></section>';
-    if (!sentDone) {
-      h += '<section class="card" id="sentCard" aria-labelledby="sentT"><div class="card-h"><h2 id="sentT">Câu thật</h2><span class="aside">+' + E.CFG.xp.sentenceAuto + ' XP</span></div>' +
-        '<p class="muted" style="margin:0">Viết 1–2 câu tiếng Anh về việc hôm nay, dùng ít nhất 2 từ của kho. Gợi ý:</p>' +
-        '<div class="terms" id="sentTerms">' + r.words.map(function (w) { return '<span class="term" data-w="' + esc(w) + '" lang="en">' + ic('check', 'sm') + esc(w) + '</span>'; }).join('') + '</div>' +
-        '<label class="sr-only" for="sent">Câu thật</label><textarea class="write" id="sent" lang="en" spellcheck="true" placeholder="Today I …"></textarea>' +
-        '<div class="row" style="justify-content:space-between;margin-top:10px"><span class="counter" id="sentCnt">Đã dùng <b>0</b> từ của kho</span><button class="btn btn-primary btn-sm" id="btnSent" type="button">Chấm câu</button></div>' +
-        '<div class="field-err" id="sentErr" role="alert"></div>' +
-        '<p class="muted" style="margin:4px 0 0;font-size:13px">Muốn được sửa lỗi và có bản nói hay hơn: dán câu vào Claude Code <code>/eng</code> (tới +' + E.CFG.xp.sentence + ' XP).</p></section>';
-    }
+    h += '<section class="card" id="sentCard" aria-labelledby="sentT"><div class="card-h"><h2 id="sentT">Câu thật</h2><span class="aside">' + (sentDone ? 'Đã nhận XP hôm nay' : 'tới +' + E.CFG.xp.sentence + ' XP') + '</span></div>' +
+      '<p class="muted" style="margin:0">Viết 1–2 câu tiếng Anh về việc hôm nay, dùng ít nhất 2 từ của kho. AI sẽ chấm, chỉ lỗi và đề xuất bản viết tốt hơn. Gợi ý:</p>' +
+      '<div class="terms" id="sentTerms">' + r.words.map(function (w) { return '<span class="term" data-w="' + esc(w) + '" lang="en">' + ic('check', 'sm') + esc(w) + '</span>'; }).join('') + '</div>' +
+      '<label class="sr-only" for="sent">Câu thật</label><textarea class="write" id="sent" lang="en" spellcheck="true" placeholder="Today I …"></textarea>' +
+      '<div class="row" style="justify-content:space-between;margin-top:10px"><span class="counter" id="sentCnt">Đã dùng <b>0</b> từ của kho</span>' +
+      '<button class="btn btn-primary btn-sm" id="btnSent" type="button">' + ic('sparkles', 'sm') + 'Phân tích bằng AI</button></div>' +
+      '<div class="field-err" id="sentErr" role="alert"></div>' + privacyNote() +
+      '<div id="sentAi" aria-live="polite"></div></section>';
     h += '<section class="card" aria-labelledby="revT"><div class="card-h"><h2 id="revT">Xem lại ' + r.total + ' thẻ</h2></div>' + reviewList(r.results) + '</section>' +
       '<button class="btn btn-primary btn-block" id="btnHome" type="button">Về trang chính</button></div></div>';
     app.innerHTML = h; window.scrollTo(0, 0);
     $('btnHome').onclick = function () { renderHome(); };
-    if (!sentDone) {
-      var pool = S.deck.cards.filter(function (x) { return x.stage <= S.st.stage; });
-      var want = r.words.map(function (w) { return S.deck.cards.filter(function (x) { return x.terms[0] === w; })[0]; }).filter(Boolean);
-      $('sent').oninput = function () {
-        var used = E.termsUsed(S.deck, this.value, pool), on = E.termsUsed(S.deck, this.value, want);
-        document.querySelectorAll('#sentTerms .term').forEach(function (t) { t.classList.toggle('on', on.indexOf(t.getAttribute('data-w')) >= 0); });
-        $('sentCnt').innerHTML = 'Đã dùng <b>' + used.length + '</b> từ của kho' + (used.length ? ': ' + esc(used.join(', ')) : '');
-        $('sentErr').textContent = '';
-      };
-      $('btnSent').onclick = function () {
-        var text = $('sent').value, used = E.termsUsed(S.deck, text, pool);
-        if (used.length < 2) { $('sentErr').textContent = 'Câu mới dùng ' + used.length + ' từ của kho — cần ít nhất 2.'; $('sent').focus(); return; }
-        var b = E.bonus(S.st, S.today, 'sentence', E.CFG.xp.sentenceAuto); save();
-        $('sentCard').innerHTML = '<div class="alert good">' + ic('check', 'sm') + '<span>' + (b.ok ? '<b>+' + b.xp + ' XP câu thật.</b> Dùng: ' + esc(used.join(', ')) : esc(b.msg)) + '</span></div>';
-        if (b.ok) toast('good', '+' + b.xp + ' XP câu thật');
-      };
-    }
+    var pool = S.deck.cards.filter(function (x) { return x.stage <= S.st.stage; });
+    var want = r.words.map(function (w) { return S.deck.cards.filter(function (x) { return x.terms[0] === w; })[0]; }).filter(Boolean);
+    $('sent').oninput = function () {
+      var used = E.termsUsed(S.deck, this.value, pool), on = E.termsUsed(S.deck, this.value, want);
+      document.querySelectorAll('#sentTerms .term').forEach(function (t) { t.classList.toggle('on', on.indexOf(t.getAttribute('data-w')) >= 0); });
+      $('sentCnt').innerHTML = 'Đã dùng <b>' + used.length + '</b> từ của kho' + (used.length ? ': ' + esc(used.join(', ')) : '');
+      $('sentErr').textContent = '';
+    };
+    $('btnSent').onclick = function () {
+      var text = $('sent').value.trim(), used = E.termsUsed(S.deck, text, pool);
+      if (used.length < 2) { $('sentErr').textContent = 'Câu mới dùng ' + used.length + ' từ của kho — cần ít nhất 2.'; $('sent').focus(); return; }
+      var stage = E.stageInfo(S.deck, S.st.stage);
+      runReview($('sentAi'), $('btnSent'), { kind: 'sentence', text: text, words: used.concat(r.words).filter(function (w, i, a) { return a.indexOf(w) === i; }), stage: stage && stage.name },
+        function (rv) { // thành công → XP theo điểm AI (1 lần/ngày)
+          var b = E.bonus(S.st, S.today, 'sentence', rv.score);
+          if (b.ok) { save(); toast('good', '+' + b.xp + ' XP câu thật (AI chấm ' + rv.score + '/20)'); $('sentCard').querySelector('.aside').textContent = '+' + b.xp + ' XP'; }
+        },
+        function () { // AI lỗi → cho tự chấm như cũ
+          if ((S.st.bonusDays.sentence || []).indexOf(S.today) >= 0) return '';
+          return '<button class="btn btn-sm" type="button" id="btnSelf">' + ic('check', 'sm') + 'Tự chấm (+' + E.CFG.xp.sentenceAuto + ' XP)</button>';
+        });
+    };
   }
+
+  // ───────── AI: phân tích câu viết (Gemini qua Apps Script) ─────────
+  var ISSUE_TYPE = { grammar: 'Ngữ pháp', collocation: 'Kết hợp từ', word_choice: 'Chọn từ', spelling: 'Chính tả', tone: 'Văn phong', clarity: 'Rõ ý' };
+  function privacyNote() { return '<p class="muted ai-note">' + ic('shield', 'sm') + 'AI dùng Gemini gói miễn phí — không ghi tên khách hàng, số liệu thật của ngân hàng.</p>'; }
+  function highlightText(text, issues) {
+    var marks = [];
+    issues.forEach(function (x, i) {
+      if (!x.original) return;
+      var at = text.indexOf(x.original);
+      if (at >= 0 && !marks.some(function (m) { return at < m.end && at + x.original.length > m.start; })) marks.push({ start: at, end: at + x.original.length, n: i + 1 });
+    });
+    marks.sort(function (a, b) { return a.start - b.start; });
+    var out = '', pos = 0;
+    marks.forEach(function (m) { out += esc(text.slice(pos, m.start)) + '<mark class="err">' + esc(text.slice(m.start, m.end)) + '<sup>' + m.n + '</sup></mark>'; pos = m.end; });
+    return out + esc(text.slice(pos));
+  }
+  function reviewHtml(rv, text, meta) {
+    var boss = !!rv.rubric, h = '<div class="ai view-enter">';
+    h += '<div class="ai-head"><div class="ai-score' + (rv.score >= 16 ? ' good' : rv.score >= 11 ? '' : ' low') + '"><b>' + rv.score + '</b><small>/20</small></div>' +
+      '<div style="min-width:0"><div class="eyebrow">' + ic('sparkles', 'sm') + ' Nhận xét AI</div><p class="ai-sum">' + esc(rv.summary) + '</p></div></div>';
+    if (boss) {
+      h += '<div class="rubric">' + [['content', 'Nội dung'], ['structure', 'Cấu trúc'], ['language', 'Ngôn ngữ'], ['impact', 'Sức thuyết phục']].map(function (k) {
+        var v = rv.rubric[k[0]];
+        return '<div class="rb"><span>' + k[1] + '</span><div class="bar"><i style="width:' + v * 20 + '%"></i></div><b>' + v + '/5</b></div>';
+      }).join('') + '</div>';
+    }
+    h += '<h3 class="ai-h">Bài của anh</h3><div class="ai-orig" lang="en">' + highlightText(text, rv.issues) + '</div>';
+    if (rv.issues.length) {
+      h += '<h3 class="ai-h">Cần sửa · ' + rv.issues.length + '</h3><ol class="fixes">' + rv.issues.map(function (x, i) {
+        return '<li><span class="fix-n">' + (i + 1) + '</span><div style="min-width:0"><div class="fix-line" lang="en"><s>' + esc(x.original) + '</s>' + ic('arrow', 'sm') + '<b>' + esc(x.fix) + '</b></div>' +
+          '<div class="fix-why"><span class="badge">' + esc(ISSUE_TYPE[x.type] || 'Rõ ý') + '</span>' + esc(x.why) + '</div></div></li>';
+      }).join('') + '</ol>';
+    } else h += '<div class="alert good" style="margin-top:12px">' + ic('check', 'sm') + '<span>Không có lỗi cần sửa — câu đã chuẩn.</span></div>';
+    h += '<h3 class="ai-h">Bản viết tốt hơn</h3><div class="better" lang="en"><p>' + esc(rv.improved) + '</p><div class="better-act">' + sayBtn(rv.improved) +
+      '<button class="speak" type="button" data-copy="' + esc(rv.improved) + '" aria-label="Chép bản viết" title="Chép">' + ic('copy') + '</button></div></div>';
+    if (rv.spoken && rv.spoken !== rv.improved) h += '<h3 class="ai-h">Bản để nói trong họp</h3><div class="better spoken" lang="en"><p>' + esc(rv.spoken) + '</p><div class="better-act">' + sayBtn(rv.spoken) + '</div></div>';
+    if (rv.vocab_tip) h += '<p class="ai-tip">' + ic('bulb', 'sm') + '<span>' + esc(rv.vocab_tip) + '</span></p>';
+    h += '<p class="ai-meta">' + esc(meta || '') + '</p></div>';
+    return h;
+  }
+  function runReview(box, btn, req, onOk, onFailExtra) {
+    var label = btn.innerHTML;
+    btn.disabled = true; btn.innerHTML = ic('refresh', 'sm') + 'Đang phân tích…';
+    box.innerHTML = '<div class="ai-loading" role="status"><div class="skel" style="height:64px;border-radius:14px"></div><div class="skel" style="height:14px;width:70%;border-radius:7px"></div><div class="skel" style="height:14px;width:50%;border-radius:7px"></div>' +
+      '<p class="muted" style="margin:0">' + ic('sparkles', 'sm') + ' AI đang đọc bài của anh — thường 3–10 giây.</p></div>';
+    api('review', req, 70000).then(function (r) {
+      btn.disabled = false; btn.innerHTML = ic('refresh', 'sm') + 'Phân tích lại';
+      if (!r.ok) throw Object.assign(new Error(r.error || 'Lỗi AI'), { retriable: r.retriable });
+      box.innerHTML = reviewHtml(r.review, req.text, (r.model || '') + ' · ' + ((r.ms / 1000).toFixed(1)) + ' giây' + (r.left != null ? ' · còn ' + r.left + ' lượt hôm nay' : ''));
+      if (onOk) onOk(r.review);
+    }).catch(function (e) {
+      btn.disabled = false; btn.innerHTML = label;
+      var extra = onFailExtra ? onFailExtra() : '';
+      box.innerHTML = '<div class="alert warn" style="margin-top:12px">' + ic('alert', 'sm') + '<span><b>Chưa phân tích được.</b> ' + esc(e.message) + '</span></div>' + (extra ? '<div class="row" style="margin-top:10px">' + extra + '</div>' : '');
+    });
+  }
+  document.addEventListener('click', function (ev) { // AI lỗi → tự chấm câu thật như bản cũ
+    var b = ev.target.closest && ev.target.closest('#btnSelf'); if (!b || !S.st) return;
+    var r = E.bonus(S.st, S.today, 'sentence', E.CFG.xp.sentenceAuto);
+    if (r.ok) { save(); toast('good', '+' + r.xp + ' XP câu thật (tự chấm)'); }
+    b.remove();
+  });
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('[data-copy]'); if (!b) return;
+    var txt = b.getAttribute('data-copy');
+    (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { toast('good', 'Đã chép bản viết'); }, function () { toast('warn', 'Trình duyệt chặn chép — hãy bôi đen để chép.'); });
+  });
 
   // ───────── boss: bài viết + kết quả ─────────
   function renderEssay() {
@@ -486,7 +557,7 @@
     var pool = E.stageCards(S.deck, P.q.stage), need = E.CFG.bossMinTerms;
     app.innerHTML = '<div class="session boss-mode view-enter" style="padding-bottom:48px"><div class="s-top"><span class="kind">' + ic('swords', 'sm') + 'Boss · đòn cuối</span><span class="s-count" style="margin-left:auto">' + P.q.items.length + '/' + P.q.items.length + '</span></div>' +
       '<section class="card"><h2 style="margin:0 0 8px;font-size:18px">Bài viết boss</h2><div class="boss-prompt" lang="en">' + esc(P.q.prompt) + '</div>' +
-      '<p class="muted" style="margin:0 0 12px">Viết tiếng Anh, dùng ít nhất <b>' + need + '</b> từ/cụm của chặng ' + P.q.stage + '. Sau đó dán sang Claude Code <code>/eng</code> để được chấm theo rubric và có bản nói.</p>' +
+      '<p class="muted" style="margin:0 0 12px">Viết tiếng Anh, dùng ít nhất <b>' + need + '</b> từ/cụm của chặng ' + P.q.stage + '. Nộp xong, AI chấm theo rubric 4 trục và đề xuất bản viết tốt hơn.</p>' + privacyNote() + '' +
       '<label class="sr-only" for="essay">Bài viết boss</label><textarea class="write" id="essay" lang="en" spellcheck="true" style="min-height:220px"></textarea>' +
       '<div class="row" style="justify-content:space-between;margin-top:10px"><span class="counter" id="essCnt">Đã dùng <b>0/' + need + '</b> từ của chặng</span></div>' +
       '<div class="terms" id="essTerms"></div>' +
@@ -514,10 +585,17 @@
       '<section class="card"><div class="stack" style="gap:8px">' +
       '<div class="alert ' + (r.quizOk ? 'good' : 'bad') + '">' + ic(r.quizOk ? 'check' : 'x', 'sm') + '<span><b>Trắc nghiệm ' + r.score + '/' + r.total + '</b> (cần ' + r.needScore + ')</span></div>' +
       '<div class="alert ' + (r.essayOk ? 'good' : 'bad') + '">' + ic(r.essayOk ? 'check' : 'x', 'sm') + '<span><b>Bài viết dùng ' + r.used.length + ' từ</b> (cần ' + r.needTerms + ')' + (r.used.length ? ': ' + esc(r.used.join(', ')) : '') + '</span></div></div></section>' +
+      (essay.trim().length >= 8 ? '<section class="card" aria-labelledby="essAiT"><div class="card-h"><h2 id="essAiT">Nhận xét bài viết</h2><span class="aside">rubric 4 trục</span></div>' +
+        '<div class="row"><button class="btn btn-sm" type="button" id="btnEssAi">' + ic('sparkles', 'sm') + 'Phân tích bằng AI</button></div><div id="essAi" aria-live="polite"></div></section>' : '') +
       '<section class="card"><div class="card-h"><h2>Thẻ cần ôn</h2></div>' + reviewList(r.results, true) + '</section>' +
       '<button class="btn btn-primary btn-block" id="btnHome" type="button">Về trang chính</button></div></div>';
     app.innerHTML = h; window.scrollTo(0, 0);
     $('btnHome').onclick = function () { renderHome(); };
+    if ($('btnEssAi')) {
+      var info = E.stageInfo(S.deck, P.q.stage);
+      var go = function () { runReview($('essAi'), $('btnEssAi'), { kind: 'boss', text: essay.trim(), words: E.stageCards(S.deck, P.q.stage).map(function (c) { return c.terms[0]; }), prompt: P.q.prompt, stage: info && info.name }); };
+      $('btnEssAi').onclick = go; go(); // tự phân tích ngay khi nộp bài
+    }
   }
 
   // ───────── cài đặt ─────────

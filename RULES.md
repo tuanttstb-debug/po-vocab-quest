@@ -26,7 +26,7 @@
 |---|---|
 | Thẻ đúng / gần đúng | +10 / +5 XP |
 | Hoàn thành nhiệm vụ ngày (lần đầu trong ngày) | +20 XP · +5 HP · chuỗi +1 |
-| Câu thật | +20 XP khi em chấm trong `/eng` · +10 XP tự chấm trên web/`play` |
+| Câu thật (1 lần/ngày) | Web: **XP = điểm AI 0–20** (Gemini chấm: lỗi · đề xuất sửa · bản viết tốt hơn) · AI lỗi → tự chấm +10 · `/eng`: tới +20 theo điểm Claude chấm |
 | Bài nói (dán bản chép Win+H vào `/eng`) | tới +30 XP, 1 lần/ngày |
 | Chuỗi mỗi 7 ngày | +1 🛡 khiên (giữ tối đa 2) |
 | Thắng boss | +100 XP · HP đầy · +1 khiên · mở chặng sau · **phần thưởng thật anh tự đặt** (Google Sheet, tab Stages → cột `reward`) |
@@ -44,6 +44,7 @@ Cấp: Intern 0 · Analyst 150 · Associate PO 400 · Product Owner 800 · Senio
 ## 5. Boss cuối chặng
 - **Mở khi:** đã học đủ 30 thẻ của chặng + ≥ 70% (21 thẻ) đạt hộp 3+ + không đang hồi sinh. Chơi đều thì mở sau ~8–9 ngày.
 - **Trận:** 30 câu trộn (nhớ lại / điền câu, chỉ gợi ý chữ đầu) — cần ≥ 80% (24/30) **và** bài viết tiếng Anh theo đề chặng (câu hỏi phỏng vấn/đối thoại của lộ trình) dùng ≥ 6 từ/cụm của chặng.
+- Nộp bài boss trên web → AI tự chấm rubric 4 trục (Nội dung · Cấu trúc · Ngôn ngữ · Sức thuyết phục, mỗi trục 1–5) + bản viết tốt hơn + bản để nói. Điểm AI chỉ để học, không đổi luật thắng/thua.
 - Trong `/eng`, em chấm thêm bài viết theo rubric 4 trục của `KHUNG_TUAN.md` và đưa bản nói sang hơn → anh đọc to 60–90s (bài nói +30 XP).
 
 ## 6. Chặng ↔ lộ trình

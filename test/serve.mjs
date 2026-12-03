@@ -14,8 +14,25 @@ const E = createRequire(import.meta.url)(join(DOCS, 'engine.js'));
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; };
 const PORT = +arg('--port', 8787), PRESET = arg('--preset', 'new'), TOKEN = 'test-token-123456';
 
-const gas = createGas();
+// Gemini giả lập: --ai ok (mặc định) | fail (503 mọi model) | off (chưa có key)
+const AI = arg('--ai', 'ok');
+function fakeGemini(url, o) {
+  if (AI === 'fail') return { code: 503, body: { error: { message: 'This model is currently experiencing high demand' } } };
+  const body = JSON.parse(o.payload), user = body.contents[0].parts[0].text, boss = /interview\/boss question/.test(user);
+  const text = (user.split('"""\n')[1] || '').split('\n"""')[0];
+  const word = (text.match(/\b(\w{5,})\b/) || [, 'today'])[1];
+  const r = { score: boss ? 0 : 13, summary: 'Câu rõ ý nhưng thiếu mạo từ và cách dùng từ chưa tự nhiên.',
+    issues: [{ original: word, fix: word + ' process', type: 'collocation', why: 'Nên nói rõ quy trình để câu tự nhiên hơn.' },
+      { original: 'and the', fix: 'as well as the', type: 'tone', why: 'Trang trọng hơn khi báo cáo lãnh đạo.' }],
+    improved: 'Today I walked my team through the end-to-end bank guarantee flow and explained when we issue a guarantee digitally.',
+    spoken: 'Today I walked the team through our bank guarantee flow — and when we can issue a guarantee online.',
+    vocab_tip: 'walk someone through something = hướng dẫn ai đó từng bước' };
+  if (boss) r.rubric = { content: 3, structure: 4, language: 3, impact: 2 };
+  return { code: 200, body: { candidates: [{ content: { parts: [{ text: JSON.stringify(r) }] } }] } };
+}
+const gas = createGas({ fetch: fakeGemini });
 gas.call({ action: 'init', token: TOKEN });
+if (AI !== 'off') gas.props.set('GEMINI_API_KEY', 'fake-key');
 const tsv = readFileSync(join(ROOT, 'seed/deck.tsv'), 'utf8'), stages = readFileSync(join(ROOT, 'seed/stages.json'), 'utf8');
 gas.call({ action: 'seed', token: TOKEN, deck: E.tsvToRows(tsv), stages: E.stagesToRows(stages) });
 gas.sheets.get('Stages').data[1][6] = 'Một bữa tối ngon cùng gia đình';
