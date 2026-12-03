@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="vi" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
+<meta name="robots" content="noindex">
+<title>PO Vocab Quest</title>
+<style>
+/* Profile P2 (0 CDN, font hệ thống) · theme SÁNG */
+:root{
+  --ink:#0F2437;--accent:#2251FF;--accent-xl:rgba(34,81,255,.08);
+  --text:#0F2437;--text-2:#3B4657;--text-3:#5B6576;
+  --bg:#F4F6F9;--surface:#FFFFFF;--surface2:#F7F8FA;--border:#E3E7ED;--border-strong:#C5CCD6;
+  --bad:#C8102E;--bad-bg:rgba(200,16,46,.08);--good:#1F7A4D;--good-bg:rgba(31,122,77,.10);--warn:#9A5B00;--warn-bg:rgba(201,106,27,.13);
+  --hp:#D6334A;--xp:#2251FF;--gold:#B7791F;
+  --radius-sm:6px;--radius:12px;
+  --font:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 var(--font);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:14px 16px}
+header{background:var(--surface);border-top:4px solid var(--ink);border-bottom:1px solid var(--border)}
+h1{font-size:19px;margin:0;color:var(--ink)}
+h1 small{display:block;font-size:12px;font-weight:400;color:var(--text-3)}
+h2{font-size:16px;margin:0 0 8px;color:var(--ink)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin-top:12px}
+.stat label{display:flex;justify-content:space-between;font-size:12.5px;color:var(--text-2)}
+.stat b{color:var(--ink)}
+.meter{height:10px;border-radius:5px;background:var(--surface2);border:1px solid var(--border);overflow:hidden}
+.meter i{display:block;height:100%;width:0;transition:width .4s}
+.meter.xp i{background:var(--xp)}.meter.hp i{background:var(--hp)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;font-size:13px;color:var(--text-2)}
+.chip{background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:3px 10px}
+.chip.alert{background:var(--bad-bg);border-color:transparent;color:var(--bad);font-weight:600}
+.map{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:4px 0 0}
+.node{border:1px solid var(--border);background:var(--surface);border-radius:var(--radius-sm);padding:6px 4px;text-align:center;font-size:12px;color:var(--text-3);min-width:0}
+.node b{display:block;font-size:15px;color:var(--text-3)}
+.node.done{background:var(--good-bg);border-color:transparent;color:var(--good)}.node.done b{color:var(--good)}
+.node.cur{border:2px solid var(--accent);background:var(--accent-xl);color:var(--ink)}.node.cur b{color:var(--accent)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin:12px 0}
+.muted{color:var(--text-3);font-size:13px}
+.btn{border:1px solid var(--border-strong);background:var(--surface);border-radius:var(--radius-sm);padding:10px 16px;cursor:pointer;min-height:44px}
+.btn-p{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:600}
+.btn-boss{background:var(--bad);border-color:var(--bad);color:#fff;font-weight:600}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.msg{border-radius:var(--radius-sm);padding:10px 12px;margin:10px 0}
+.msg.bad{background:var(--bad-bg);color:var(--bad)}.msg.good{background:var(--good-bg);color:var(--good)}.msg.warn{background:var(--warn-bg);color:var(--warn)}
+.q-top{display:flex;justify-content:space-between;font-size:13px;color:var(--text-3)}
+.q-kind{font-size:12px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--accent)}
+.q-prompt{font-size:20px;font-weight:600;color:var(--ink);margin:6px 0 4px;overflow-wrap:anywhere}
+.q-hint{font-family:Consolas,'Courier New',monospace;color:var(--text-2);margin-bottom:12px;overflow-wrap:anywhere}
+.q-hint.plain{font-family:inherit}
+input[type=text],textarea,input[type=date]{width:100%;border:1px solid var(--border-strong);border-radius:var(--radius-sm);padding:10px 12px;background:var(--surface);font-size:16px}
+textarea{min-height:110px;resize:vertical}
+.fb{margin-top:10px}
+.res{list-style:none;padding:0;margin:8px 0}
+.res li{padding:6px 0;border-bottom:1px solid var(--border);font-size:14px}
+.res li small{display:block;color:var(--text-3)}
+details{margin:12px 0}
+summary{cursor:pointer;color:var(--text-2);min-height:44px;display:flex;align-items:center}
+.sync{font-weight:600}.sync.ok{color:var(--good)}.sync.bad{color:var(--bad)}
+footer a{color:var(--text-2)}
+.log{font-size:13px;color:var(--text-2);white-space:pre-wrap}
+footer{color:var(--text-3);font-size:12px;text-align:center;padding:16px}
+.nojs-note{display:none}.no-js .nojs-note{display:block}.no-js .needs-js{display:none}
+@media (max-width:600px){.stats{grid-template-columns:1fr}.map{grid-template-columns:repeat(4,1fr)}.q-prompt{font-size:18px}}
+@media (prefers-reduced-motion:reduce){.meter i{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>PO Banking Vocab Quest<small>Từ vựng PO ngân hàng · tiến độ lưu trên Google Sheet · <span id="ver"></span> · <span id="sync" class="sync">…</span></small></h1>
+  <div class="needs-js">
+    <div class="stats">
+      <div class="stat"><label><span id="lvName">Cấp 1</span><b id="xpTxt">0 XP</b></label><div class="meter xp"><i id="xpBar"></i></div></div>
+      <div class="stat"><label><span>❤ Máu (HP)</span><b id="hpTxt">100/100</b></label><div class="meter hp"><i id="hpBar"></i></div></div>
+    </div>
+    <div class="chips" id="chips"></div>
+  </div>
+</div></header>
+<main class="wrap">
+  <p class="msg warn nojs-note">Trình xem này đang tắt JavaScript. Hãy bật JavaScript (Chrome/Edge/Safari) để chơi.</p>
+  <div class="needs-js">
+    <div id="banner"></div>
+    <section class="card" id="login" hidden>
+      <h2>🔑 Nhập mã khóa</h2>
+      <p class="muted">Mã do anh đặt lúc khởi tạo (lưu trong Script Properties). Nhập 1 lần, trình duyệt này sẽ nhớ.</p>
+      <form id="loginForm" class="row"><input type="password" id="tokenIn" aria-label="Mã khóa" autocomplete="current-password" style="flex:1;min-width:200px"><button class="btn btn-p">Vào chơi</button></form>
+    </section>
+    <div id="game" hidden>
+    <section class="card"><h2>🗺 Bản đồ Mùa 1</h2><div class="map" id="map"></div><p class="muted" id="stageTxt"></p></section>
+    <section class="card" id="stage"></section>
+    <details><summary>⚙ Tiến độ · nghỉ phép · nhật ký</summary>
+      <div class="card">
+        <h2>Kết nối</h2>
+        <p class="muted">Dữ liệu nằm ở Google Sheet của anh (tab Deck · Stages · Player · Progress · Log). Sửa kho từ / phần thưởng trực tiếp trên Sheet rồi bấm Tải lại.</p>
+        <div class="row"><button class="btn" id="btnReload">⟳ Tải lại từ Sheet</button><button class="btn" id="btnLogout">Quên mã khóa trên máy này</button></div>
+      </div>
+      <div class="card">
+        <h2>🏖 Nghỉ phép (không mất máu)</h2>
+        <p class="muted">Tối đa 14 ngày/lần, chỉ đặt từ hôm nay trở đi. Chủ nhật luôn được nghỉ.</p>
+        <div class="row"><input type="date" id="pFrom" aria-label="Từ ngày" style="max-width:180px"><input type="date" id="pTo" aria-label="Đến ngày" style="max-width:180px"><button class="btn" id="btnPause">Đặt nghỉ</button></div>
+      </div>
+      <div class="card"><h2>Nhật ký</h2><div class="log" id="log"></div></div>
+    </details>
+    </div>
+  </div>
+</main>
+<footer>PO Banking Vocab Quest · <a href="https://github.com/tuanttstb-debug/po-vocab-quest/blob/main/RULES.md">Luật chơi</a></footer>
+<script src="config.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

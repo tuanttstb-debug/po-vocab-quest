@@ -1,0 +1,5 @@
+.pvq-secret.json
+.clasp.json
+test/_out/
+node_modules/
+*.tmp

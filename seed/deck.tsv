@@ -1,0 +1,250 @@
+id	stage	term	vi	example	note
+# Kho từ hạt giống Mùa 1 — 8 chặng × 30 thẻ. Sau khi seed lên Google Sheet (tab Deck), sửa/thêm trực tiếp trên Sheet. Term nhiều cách đúng → ngăn bằng |. Ví dụ phải có [[...]] quanh chữ cần điền.
+# ── Chặng 1 · Bảo lãnh & kể chuyện sản phẩm
+S1-01	1	bank guarantee	bảo lãnh ngân hàng	We digitized the end-to-end [[bank guarantee]] process for corporate clients.
+S1-02	1	issue a guarantee	phát hành bảo lãnh	The system can now [[issue a guarantee]] in under 30 minutes.	Không nói "release a guarantee".
+S1-03	1	beneficiary	bên nhận bảo lãnh (thụ hưởng)	The [[beneficiary]] can verify the guarantee online.
+S1-04	1	applicant	bên đề nghị bảo lãnh (KH yêu cầu)	The [[applicant]] submits the request through the portal.
+S1-05	1	performance guarantee	bảo lãnh thực hiện hợp đồng	Most requests were [[performance guarantees]] for construction projects.
+S1-06	1	bid bond|bid guarantee	bảo lãnh dự thầu	SMEs needed a [[bid bond]] on the same day to join the tender.
+S1-07	1	advance payment guarantee	bảo lãnh hoàn trả tiền tạm ứng	The contractor asked for an [[advance payment guarantee]] before receiving the deposit.
+S1-08	1	amendment	tu chỉnh, sửa đổi (bảo lãnh)	Clients can request an [[amendment]] without visiting a branch.
+S1-09	1	claim	yêu cầu thanh toán theo bảo lãnh	We built a workflow to handle a [[claim]] from the beneficiary.
+S1-10	1	expiry date	ngày hết hiệu lực	The guarantee is valid until the [[expiry date]] stated in the contract.
+S1-11	1	counter-guarantee	bảo lãnh đối ứng	A foreign bank provided a [[counter-guarantee]] for the deal.
+S1-12	1	margin deposit|cash margin	ký quỹ	New clients must place a [[margin deposit]] before issuance.
+S1-13	1	credit limit	hạn mức tín dụng	The guarantee is issued within the client's approved [[credit limit]].
+S1-14	1	turnaround time	thời gian xử lý trọn vòng	We cut the [[turnaround time]] from five hours to thirty minutes.	Hay dùng hơn "processing time" khi nói với lãnh đạo.
+S1-15	1	end-to-end	trọn vòng, đầu–cuối	I owned the product [[end-to-end]], from discovery to rollout.
+S1-16	1	roll out	triển khai diện rộng	We [[rolled out]] the feature to all branches in three waves.	Danh từ: rollout.
+S1-17	1	pilot	thí điểm	We ran a [[pilot]] with five branches before scaling up.
+S1-18	1	go-live	ngày vận hành chính thức	The [[go-live]] was on schedule despite two late changes.
+S1-19	1	pain point	điểm đau (vấn đề người dùng)	The biggest [[pain point]] was manual data entry.
+S1-20	1	manual workaround	cách làm thủ công chữa cháy	Staff relied on a [[manual workaround]] in Excel.
+S1-21	1	paper-based	dựa trên giấy tờ	The old process was fully [[paper-based]].
+S1-22	1	digitize|digitalize	số hóa	Our goal was to [[digitize]] the whole issuance journey.
+S1-23	1	own	làm chủ, chịu trách nhiệm chính	I [[owned]] the backlog and the release plan.	"I owned…" mạnh hơn "I was responsible for…".
+S1-24	1	deliver	đưa ra kết quả, bàn giao	We [[delivered]] the MVP in four months.
+S1-25	1	stakeholder	bên liên quan	I met every key [[stakeholder]] in the first two weeks.
+S1-26	1	cross-functional team	nhóm liên chức năng	I led a [[cross-functional team]] of IT, operations and legal.
+S1-27	1	business requirements	yêu cầu nghiệp vụ	I wrote the [[business requirements]] and agreed them with IT.
+S1-28	1	user acceptance testing|uat	kiểm thử chấp nhận người dùng (UAT)	Branch staff joined [[user acceptance testing]] for two weeks.
+S1-29	1	outcome	kết quả cuối cùng	The [[outcome]] was a 90% reduction in processing time.	Chữ R trong STAR.
+S1-30	1	lessons learned	bài học rút ra	One of the key [[lessons learned]] was to involve operations early.
+# ── Chặng 2 · Đo tác động bằng số
+S2-01	2	impact	tác động	The biggest [[impact]] was on branch workload.
+S2-02	2	man-hours|person-hours	giờ công	The automation saves about 1,200 [[man-hours]] a month.
+S2-03	2	throughput	sản lượng xử lý	Daily [[throughput]] doubled without extra staff.
+S2-04	2	headcount	số nhân sự, định biên	We absorbed the volume growth with the same [[headcount]].
+S2-05	2	baseline	mức nền (trước thay đổi)	We measured the [[baseline]] before the pilot started.
+S2-06	2	kpi|key performance indicator	chỉ số hiệu quả chính	Turnaround time became the main [[KPI]] for the team.
+S2-07	2	adoption rate	tỷ lệ sử dụng	The [[adoption rate]] reached 80% of eligible clients in three months.
+S2-08	2	uptake	mức độ đón nhận	[[Uptake]] was slow until we simplified the form.
+S2-09	2	year-on-year|year-over-year	so với cùng kỳ năm trước	Online volume grew 35% [[year-on-year]].
+S2-10	2	month-on-month|month-over-month	so với tháng trước	Requests increased 12% [[month-on-month]].
+S2-11	2	double	tăng gấp đôi	Online requests [[doubled]] after the launch.
+S2-12	2	a fraction of	chỉ bằng một phần nhỏ của	It now takes [[a fraction of]] the time.
+S2-13	2	significant	đáng kể	We saw a [[significant]] drop in errors.
+S2-14	2	cost savings	khoản tiết kiệm chi phí	The [[cost savings]] covered the project budget within a year.
+S2-15	2	return on investment|roi	tỷ suất hoàn vốn (ROI)	The [[return on investment]] was clear after six months.
+S2-16	2	bottleneck	điểm nghẽn	Manual approval was the main [[bottleneck]].
+S2-17	2	cycle time	thời gian chu trình	We track [[cycle time]] from request to issuance.
+S2-18	2	error rate	tỷ lệ lỗi	The [[error rate]] fell from 8% to under 1%.
+S2-19	2	productivity gain	mức tăng năng suất	The [[productivity gain]] freed staff for sales work.
+S2-20	2	quantify	định lượng	I always [[quantify]] the impact in hours or money.
+S2-21	2	measurable	đo được	We set [[measurable]] targets for each release.
+S2-22	2	track	theo dõi (chỉ số)	We [[track]] these metrics weekly on a dashboard.
+S2-23	2	dashboard	bảng theo dõi trực quan	Management reviews the [[dashboard]] every Monday.
+S2-24	2	outperform	vượt trội hơn	The online channel [[outperformed]] the branch channel on speed.
+S2-25	2	exceed the target	vượt chỉ tiêu	We [[exceeded the target]] by 20%.
+S2-26	2	on average	trung bình	[[On average]], a request is processed in 30 minutes.
+S2-27	2	peak	cao điểm	At [[peak]], we handled 500 requests a day.
+S2-28	2	recognition	sự ghi nhận	The product gained national [[recognition]] with the Sao Khue award.
+S2-29	2	scale	mở rộng quy mô	We [[scaled]] the solution to every branch nationwide.	Scale up / scale out.
+S2-30	2	proven	đã được chứng minh	We had a [[proven]] model before asking for more budget.
+# ── Chặng 3 · Cho vay số
+S3-01	3	facility	khoản cấp tín dụng, hạn mức	The client has a revolving [[facility]] of two years.
+S3-02	3	drawdown	rút vốn	Clients can request a [[drawdown]] online 24/7.	Động từ: draw down.
+S3-03	3	disbursement	giải ngân	[[Disbursement]] now happens within the same day.
+S3-04	3	loan origination	khởi tạo khoản vay	We redesigned [[loan origination]] for small businesses.
+S3-05	3	credit application	hồ sơ đề nghị cấp tín dụng	The [[credit application]] is now filled in online.
+S3-06	3	credit assessment|credit appraisal	thẩm định tín dụng	[[Credit assessment]] still needs a human decision for large loans.
+S3-07	3	approval workflow	luồng phê duyệt	We cut two steps from the [[approval workflow]].
+S3-08	3	straight-through processing|stp	xử lý tự động thông suốt (STP)	Small requests go through [[straight-through processing]] with no manual touch.
+S3-09	3	onboarding	tiếp nhận khách hàng mới	Digital [[onboarding]] takes less than one day.
+S3-10	3	customer journey	hành trình khách hàng	We mapped the [[customer journey]] from application to disbursement.
+S3-11	3	drop-off	rời bỏ giữa chừng	We saw a big [[drop-off]] at the document upload step.
+S3-12	3	conversion rate	tỷ lệ chuyển đổi	The [[conversion rate]] rose after we cut the form in half.
+S3-13	3	funnel	phễu	We analyse the [[funnel]] every week to find leaks.
+S3-14	3	e-signature|electronic signature|digital signature	chữ ký điện tử	Contracts are signed with an [[e-signature]].
+S3-15	3	supporting documents	chứng từ chứng minh	Clients upload [[supporting documents]] such as invoices.
+S3-16	3	invoice	hóa đơn	Each drawdown must be matched with an [[invoice]].
+S3-17	3	repayment schedule	lịch trả nợ	The [[repayment schedule]] is generated automatically.
+S3-18	3	interest rate	lãi suất	The [[interest rate]] is fixed for the first six months.
+S3-19	3	tenor	kỳ hạn	The maximum [[tenor]] for working capital loans is 12 months.
+S3-20	3	working capital	vốn lưu động	Most SMEs borrow to fund [[working capital]].
+S3-21	3	core banking system	hệ thống ngân hàng lõi	Every disbursement is posted to the [[core banking system]].
+S3-22	3	integration	tích hợp	The [[integration]] with the core system took longer than planned.
+S3-23	3	api|application programming interface	giao diện lập trình (API)	Partners connect to us through an [[API]].
+S3-24	3	real-time	thời gian thực	Clients see the loan status in [[real-time]].
+S3-25	3	self-service	tự phục vụ	The portal is fully [[self-service]] for simple requests.
+S3-26	3	eligibility criteria	tiêu chí đủ điều kiện	We publish clear [[eligibility criteria]] on the website.
+S3-27	3	pre-approved	được phê duyệt trước	[[Pre-approved]] clients can draw down without extra checks.
+S3-28	3	sme|smes|small and medium-sized enterprise	doanh nghiệp vừa và nhỏ	The product targets [[SMEs]] with limited collateral.
+S3-29	3	channel	kênh	Online became our main [[channel]] for disbursement.
+S3-30	3	success metric	chỉ số thành công	Our main [[success metric]] was time-to-cash.
+# ── Chặng 4 · Rủi ro, tuân thủ & xung đột
+S4-01	4	kyc|know your customer	định danh khách hàng (KYC)	[[KYC]] checks run automatically at onboarding.
+S4-02	4	aml|anti-money laundering	phòng chống rửa tiền	Every transaction is screened against [[AML]] rules.
+S4-03	4	compliance	tuân thủ	[[Compliance]] reviewed the new flow before launch.
+S4-04	4	regulator	cơ quan quản lý	The [[regulator]] requires a full audit trail.
+S4-05	4	audit trail	lưu vết kiểm toán	The system keeps an [[audit trail]] of every approval.
+S4-06	4	non-performing loan|npl	nợ xấu	We built alerts to prevent [[non-performing loans]].
+S4-07	4	provisioning	trích lập dự phòng	Higher NPLs mean higher [[provisioning]] costs.
+S4-08	4	collateral	tài sản bảo đảm	Unsecured loans need no [[collateral]].
+S4-09	4	risk appetite	khẩu vị rủi ro	The product must stay within the bank's [[risk appetite]].
+S4-10	4	credit risk	rủi ro tín dụng	[[Credit risk]] signed off the scoring rules.
+S4-11	4	operational risk	rủi ro vận hành	Manual data entry created high [[operational risk]].
+S4-12	4	mitigate	giảm thiểu (rủi ro)	We added a second check to [[mitigate]] fraud risk.	Mitigate a risk — không "mitigate a problem".
+S4-13	4	maker-checker	nguyên tắc nhập–duyệt (2 người)	Every change follows the [[maker-checker]] rule.
+S4-14	4	internal policy	quy định nội bộ	The flow was redesigned to match the new [[internal policy]].
+S4-15	4	exception	ngoại lệ	Cases outside the policy go through [[exception]] approval.
+S4-16	4	sign-off	phê duyệt chính thức	We need legal [[sign-off]] before go-live.	Động từ: sign off on something.
+S4-17	4	escalate	báo cáo lên cấp trên	I [[escalated]] the issue to the division head.
+S4-18	4	conflicting priorities	các ưu tiên mâu thuẫn	The two teams had [[conflicting priorities]].
+S4-19	4	resistance	sự phản kháng, chống đối	We met strong [[resistance]] from operations at first.
+S4-20	4	concern	mối lo ngại	Their main [[concern]] was the extra workload.
+S4-21	4	common ground	điểm chung	We found [[common ground]] on reducing manual checks.
+S4-22	4	compromise	thỏa hiệp	We reached a [[compromise]]: one extra check for large loans only.
+S4-23	4	neutral	trung lập	I kept the discussion [[neutral]] and focused on facts.
+S4-24	4	fact-based	dựa trên dữ kiện	I prefer a [[fact-based]] discussion over opinions.
+S4-25	4	de-escalate	hạ nhiệt (căng thẳng)	A short one-on-one helped [[de-escalate]] the situation.
+S4-26	4	accountability	trách nhiệm giải trình	We agreed on clear [[accountability]] for each step.
+S4-27	4	ownership	quyền chủ trì, trách nhiệm	There was no clear [[ownership]] of the approval step.
+S4-28	4	root cause	nguyên nhân gốc	The [[root cause]] was a missing data field.
+S4-29	4	breach	vi phạm (hạn mức, quy định)	A [[breach]] of the limit triggers an alert.
+S4-30	4	early warning	cảnh báo sớm	We built [[early warning]] signals for overdue loans.
+# ── Chặng 5 · Ưu tiên & Agile
+S5-01	5	backlog	danh sách việc tồn (backlog)	I review the [[backlog]] with the team every week.
+S5-02	5	prioritize|prioritise	ưu tiên	We [[prioritize]] by business value and effort.
+S5-03	5	moscow	phương pháp MoSCoW	We used [[MoSCoW]] to agree on the must-haves.
+S5-04	5	must-have	bắt buộc phải có	E-signature was a [[must-have]] for launch.
+S5-05	5	nice-to-have	có thì tốt	Custom reports were a [[nice-to-have]].
+S5-06	5	scope	phạm vi	The [[scope]] of phase one was limited to SMEs.
+S5-07	5	cut scope	cắt giảm phạm vi	We [[cut scope]] to meet the regulatory deadline.
+S5-08	5	scope creep	phình phạm vi	New requests every week led to [[scope creep]].
+S5-09	5	trade-off	sự đánh đổi	Every release is a [[trade-off]] between speed and control.
+S5-10	5	mvp|minimum viable product	sản phẩm khả dụng tối thiểu (MVP)	We launched an [[MVP]] with only three features.
+S5-11	5	user story	câu chuyện người dùng	Each [[user story]] starts with "As a relationship manager…".
+S5-12	5	acceptance criteria	tiêu chí chấp nhận	Clear [[acceptance criteria]] reduced rework in testing.
+S5-13	5	sprint	chu kỳ phát triển ngắn (sprint)	We deliver a working increment every [[sprint]].
+S5-14	5	release	bản phát hành	The next [[release]] adds bulk upload.
+S5-15	5	roadmap	lộ trình sản phẩm	The [[roadmap]] covers the next three quarters.
+S5-16	5	dependency	sự phụ thuộc	The biggest [[dependency]] was the core banking upgrade.
+S5-17	5	effort	khối lượng công sức	We estimated [[effort]] together with the developers.
+S5-18	5	quick win	thắng nhanh (kết quả sớm)	We started with a few [[quick wins]] to build trust.
+S5-19	5	deadline	hạn chót	The [[deadline]] was set by the regulator.
+S5-20	5	deprioritize|deprioritise	hạ mức ưu tiên	We [[deprioritized]] reporting features to phase two.
+S5-21	5	phased approach	triển khai theo giai đoạn	A [[phased approach]] reduced the risk of a big-bang launch.
+S5-22	5	iterate	cải tiến lặp	We [[iterate]] every two weeks based on user feedback.
+S5-23	5	feedback loop	vòng phản hồi	A short [[feedback loop]] with branches helped us fix issues fast.
+S5-24	5	definition of done	định nghĩa hoàn thành	A story is not finished until it meets the [[definition of done]].
+S5-25	5	refine	làm rõ, tinh chỉnh (backlog)	We [[refine]] the backlog every Thursday.
+S5-26	5	estimate	ước lượng	The team [[estimated]] the work at three sprints.
+S5-27	5	capacity	năng lực (đội)	The team had limited [[capacity]] that quarter.
+S5-28	5	blocker	điểm chặn	The missing API was the main [[blocker]].
+S5-29	5	business value	giá trị kinh doanh	We ranked features by [[business value]].
+S5-30	5	regulatory deadline	hạn chót theo quy định	The [[regulatory deadline]] was not negotiable.
+# ── Chặng 6 · Trình bày & bảo vệ quyết định
+S6-01	6	let me start with	để tôi bắt đầu với	[[Let me start with]] the problem we were solving.
+S6-02	6	the key point is	điểm mấu chốt là	[[The key point is]] that clients want speed, not features.
+S6-03	6	to put it simply	nói đơn giản thì	[[To put it simply]], we removed the paperwork.
+S6-04	6	moving on to	chuyển sang (phần tiếp)	[[Moving on to]] the results.
+S6-05	6	to sum up	tóm lại	[[To sum up]], the pilot met all three targets.
+S6-06	6	rationale	cơ sở lý do	The [[rationale]] behind this decision was speed to market.
+S6-07	6	based on the data	dựa trên dữ liệu	[[Based on the data]], most drop-offs happen at upload.
+S6-08	6	evidence	bằng chứng	We have strong [[evidence]] from the pilot.
+S6-09	6	we considered	chúng tôi đã cân nhắc	[[We considered]] three options before choosing this one.
+S6-10	6	option	phương án	The second [[option]] was cheaper but slower.
+S6-11	6	recommend	khuyến nghị	I [[recommend]] we launch with the SME segment first.	Recommend + that/V-ing, không "recommend to do".
+S6-12	6	assumption	giả định	Our key [[assumption]] is that clients will upload documents themselves.
+S6-13	6	downside	mặt trái, điểm bất lợi	The [[downside]] is a longer integration time.
+S6-14	6	upside	lợi ích tiềm năng	The [[upside]] is a much faster client experience.
+S6-15	6	mitigation plan	kế hoạch giảm thiểu	We have a [[mitigation plan]] for each major risk.
+S6-16	6	decision criteria	tiêu chí ra quyết định	Our [[decision criteria]] were cost, speed and risk.
+S6-17	6	alternative	phương án thay thế	The [[alternative]] was to keep the manual process.
+S6-18	6	on balance	cân nhắc mọi mặt	[[On balance]], the benefits outweigh the risks.
+S6-19	6	outweigh	lớn hơn, nặng hơn	The benefits [[outweigh]] the costs.
+S6-20	6	north star metric	chỉ số sao Bắc Đẩu	Our [[north star metric]] is time-to-cash.
+S6-21	6	leading indicator	chỉ báo sớm	Application starts are a [[leading indicator]] of volume.
+S6-22	6	lagging indicator	chỉ báo trễ	NPL ratio is a [[lagging indicator]].
+S6-23	6	in hindsight	nhìn lại thì	[[In hindsight]], we should have involved legal earlier.
+S6-24	6	stand by	giữ vững (quyết định)	I still [[stand by]] that decision.
+S6-25	6	walk you through	trình bày từng bước	Let me [[walk you through]] the numbers.
+S6-26	6	at a high level	ở mức tổng quan	[[At a high level]], the solution has three parts.
+S6-27	6	the bottom line is	kết luận cốt lõi là	[[The bottom line is]] that we save 1,200 hours a month.
+S6-28	6	back up	chứng minh, củng cố	Let me [[back up]] that claim with data.
+S6-29	6	executive summary	tóm tắt điều hành	The [[executive summary]] fits on one page.
+S6-30	6	next steps	bước tiếp theo	Let me close with the [[next steps]].
+# ── Chặng 7 · Phản biện lịch sự & stakeholder
+S7-01	7	i see your point, however	tôi hiểu ý anh/chị, tuy nhiên	[[I see your point, however]] the data tells a different story.
+S7-02	7	that's a fair point|that is a fair point	ý đó hợp lý	[[That's a fair point]], and we did consider it.
+S7-03	7	i'd push back on that|i would push back on that	tôi xin phản biện điểm đó	Respectfully, [[I'd push back on that]] — the pilot shows otherwise.
+S7-04	7	if i understand correctly	nếu tôi hiểu đúng	[[If I understand correctly]], your concern is the timeline.
+S7-05	7	could you clarify	anh/chị làm rõ giúp	[[Could you clarify]] what you mean by "high risk"?
+S7-06	7	let me play that back	để tôi nhắc lại ý anh/chị	[[Let me play that back]] to make sure we're aligned.
+S7-07	7	align on	thống nhất về	Can we [[align on]] the priorities first?
+S7-08	7	buy-in	sự đồng thuận, ủng hộ	We needed [[buy-in]] from the branch network.
+S7-09	7	manage expectations	quản lý kỳ vọng	I [[manage expectations]] by sharing risks early.
+S7-10	7	disagree and commit	bất đồng nhưng vẫn cam kết	I said I would [[disagree and commit]] once the decision was made.
+S7-11	7	take it offline	bàn riêng sau	Let's [[take it offline]] and come back with numbers.
+S7-12	7	that's a great question|that is a great question	câu hỏi rất hay (câu giờ)	[[That's a great question]] — let me answer it in two parts.
+S7-13	7	let me think about that for a moment	cho tôi nghĩ một chút	[[Let me think about that for a moment]].
+S7-14	7	i don't have the exact figure|i do not have the exact figure	tôi chưa có số chính xác	[[I don't have the exact figure]], but I'll send it after the meeting.
+S7-15	7	follow up	phản hồi tiếp sau	I'll [[follow up]] by email today.
+S7-16	7	decision-maker	người ra quyết định	We need the right [[decision-maker]] in the room.
+S7-17	7	influence without authority	gây ảnh hưởng không cần quyền	As a PO, I [[influence without authority]] every day.
+S7-18	7	win-win	đôi bên cùng lợi	We found a [[win-win]] solution for both teams.
+S7-19	7	concede	thừa nhận, nhượng bộ	I [[conceded]] the point on timing but kept the scope.
+S7-20	7	reframe	đặt lại vấn đề	I [[reframed]] the discussion around client impact.
+S7-21	7	middle ground	giải pháp trung gian	We met in the [[middle ground]]: a two-step launch.
+S7-22	7	non-negotiable	không thể thương lượng	Data security is [[non-negotiable]].
+S7-23	7	stakeholder map	bản đồ bên liên quan	I keep a [[stakeholder map]] for every project.
+S7-24	7	keep someone in the loop|keep in the loop|keep me in the loop	cập nhật thông tin cho ai	Please [[keep me in the loop]] on the vendor decision.
+S7-25	7	heads-up	báo trước	I wanted to give you a [[heads-up]] about the delay.
+S7-26	7	competing requests	các yêu cầu cạnh tranh nhau	I balance [[competing requests]] using one scoring model.
+S7-27	7	sponsor	người bảo trợ dự án	Our executive [[sponsor]] helped unblock the budget.
+S7-28	7	unblock	gỡ vướng	A short call with IT [[unblocked]] the release.
+S7-29	7	commitment	cam kết	We kept our [[commitment]] to the go-live date.
+S7-30	7	with respect	xin phép (mở đầu khi phản biện)	[[With respect]], I see it differently.
+# ── Chặng 8 · Giao tiếp nghề nghiệp & đàm phán
+S8-01	8	background	nền tảng kinh nghiệm	My [[background]] is in corporate lending and product.
+S8-02	8	transition	chuyển đổi (nghề)	I made the [[transition]] from credit to product a few years ago.
+S8-03	8	track record	thành tích đã chứng minh	I have a [[track record]] of cutting manual work.
+S8-04	8	strength	điểm mạnh	My main [[strength]] is turning business pain into product.
+S8-05	8	area for improvement	điểm cần cải thiện	An [[area for improvement]] is delegating earlier.
+S8-06	8	setback	trở ngại, thất bại	The biggest [[setback]] was a failed vendor integration.
+S8-07	8	take ownership	nhận trách nhiệm	I [[took ownership]] of the delay and reset the plan.
+S8-08	8	do differently	làm khác đi	Here's what I would [[do differently]] next time.
+S8-09	8	passionate about	đam mê, tâm huyết với	I'm [[passionate about]] making lending simpler for SMEs.
+S8-10	8	career goal	mục tiêu nghề nghiệp	My [[career goal]] is to lead a digital lending product line.
+S8-11	8	a good fit	phù hợp	I believe this vendor is [[a good fit]] for our needs.	
+S8-12	8	transferable skills	kỹ năng chuyển đổi được	Stakeholder management is one of my [[transferable skills]].
+S8-13	8	domain expertise	chuyên môn lĩnh vực	My [[domain expertise]] in credit shortens discovery.
+S8-14	8	product sense	cảm quan sản phẩm	Good [[product sense]] means knowing what not to build.
+S8-15	8	hypothesis	giả thuyết	We tested one [[hypothesis]] per sprint.
+S8-16	8	prioritization framework	khung ưu tiên	My [[prioritization framework]] combines value, effort and risk.
+S8-17	8	terms and conditions	điều khoản và điều kiện	We reviewed the [[terms and conditions]] with legal.	
+S8-18	8	pricing model	mô hình định giá	The vendor proposed a new [[pricing model]] based on volume.	
+S8-19	8	service level agreement|sla	cam kết chất lượng dịch vụ (SLA)	The [[service level agreement]] guarantees 99.9% uptime.	
+S8-20	8	concession	sự nhượng bộ	We offered a small [[concession]] on the timeline.	
+S8-21	8	walk-away point	ngưỡng dừng đàm phán	Our [[walk-away point]] was a 20% price increase.	
+S8-22	8	counteroffer|counter-offer	đề nghị ngược lại	The partner came back with a [[counteroffer]] the next day.	
+S8-23	8	negotiate	đàm phán	We need to [[negotiate]] the delivery timeline.	
+S8-24	8	mutually beneficial	cùng có lợi	We are looking for a [[mutually beneficial]] agreement.	
+S8-25	8	market rate	mức giá thị trường	Their quote was well above the [[market rate]].	
+S8-26	8	flexible	linh hoạt	We're [[flexible]] on the payment schedule.	
+S8-27	8	deal-breaker	điều kiện tiên quyết (thiếu là hủy)	Data residency was a [[deal-breaker]] for us.	
+S8-28	8	memorandum of understanding|mou	biên bản ghi nhớ (MoU)	We signed a [[memorandum of understanding]] with the fintech partner.	
+S8-29	8	leverage	tận dụng (làm đòn bẩy)	I'd [[leverage]] my lending background to speed up discovery.
+S8-30	8	in a nutshell	tóm gọn lại	[[In a nutshell]], I build products that remove manual work.

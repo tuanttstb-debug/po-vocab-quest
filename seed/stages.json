@@ -1,0 +1,30 @@
+{
+  "season": "Mùa 1 — PO Banking Vocab Quest",
+  "note": "Hạt giống tab Stages. Sau khi seed, sửa trực tiếp trên Google Sheet (tên chặng, ngày, đề boss, phần thưởng). Ngày đích là nhịp gợi ý — qua chặng bằng thắng boss.",
+  "stages": [
+    {"id": 1, "name": "Bảo lãnh & kể chuyện sản phẩm", "start": "2026-12-03", "end": "2026-12-16",
+     "roadmap": "Kể chuyện sản phẩm theo khung STAR",
+     "boss": "Tell me about a product you delivered end-to-end. (STAR, 150–200 words)", "reward": ""},
+    {"id": 2, "name": "Đo tác động bằng số", "start": "2026-12-17", "end": "2026-12-30",
+     "roadmap": "Kể tác động có số trước/sau",
+     "boss": "What's an impact you're most proud of? Use before/after numbers. (150–200 words)", "reward": ""},
+    {"id": 3, "name": "Cho vay số", "start": "2026-12-31", "end": "2027-01-13",
+     "roadmap": "Từ vựng digital lending",
+     "boss": "Walk me through how you'd measure the success of a digital lending feature.", "reward": ""},
+    {"id": 4, "name": "Rủi ro, tuân thủ & xung đột", "start": "2027-01-14", "end": "2027-01-27",
+     "roadmap": "Kể xung đột trung tính, dựa dữ kiện",
+     "boss": "Tell me about a conflict with a stakeholder and how you handled it.", "reward": ""},
+    {"id": 5, "name": "Ưu tiên & Agile", "start": "2027-01-28", "end": "2027-02-10",
+     "roadmap": "MoSCoW, trade-off, cắt scope",
+     "boss": "How do you prioritize a product backlog? Give an example where you had to cut scope.", "reward": ""},
+    {"id": 6, "name": "Trình bày & bảo vệ quyết định", "start": "2027-02-11", "end": "2027-02-24",
+     "roadmap": "Signposting, executive presence, metrics",
+     "boss": "Present one product decision to senior management (3 minutes): context, options, recommendation, why. Then defend it against: 'Why not the cheaper option?'", "reward": ""},
+    {"id": 7, "name": "Phản biện lịch sự & stakeholder", "start": "2027-02-25", "end": "2027-03-10",
+     "roadmap": "Polite pushback, câu hỏi dồn",
+     "boss": "A senior stakeholder disagrees with your roadmap in a meeting. Write what you say, then answer 3 rapid-fire follow-ups.", "reward": ""},
+    {"id": 8, "name": "Giao tiếp nghề nghiệp & đàm phán", "start": "2027-03-11", "end": "2027-03-24",
+     "roadmap": "Kể về bản thân, thất bại, đàm phán",
+     "boss": "Tell me about yourself, one failure you learned from, and how you negotiate when two sides want different things.", "reward": ""}
+  ]
+}
