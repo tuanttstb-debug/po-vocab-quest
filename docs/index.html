@@ -3,114 +3,122 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#4F46E5">
 <title>PO Vocab Quest</title>
-<style>
-/* Profile P2 (0 CDN, font hệ thống) · theme SÁNG */
-:root{
-  --ink:#0F2437;--accent:#2251FF;--accent-xl:rgba(34,81,255,.08);
-  --text:#0F2437;--text-2:#3B4657;--text-3:#5B6576;
-  --bg:#F4F6F9;--surface:#FFFFFF;--surface2:#F7F8FA;--border:#E3E7ED;--border-strong:#C5CCD6;
-  --bad:#C8102E;--bad-bg:rgba(200,16,46,.08);--good:#1F7A4D;--good-bg:rgba(31,122,77,.10);--warn:#9A5B00;--warn-bg:rgba(201,106,27,.13);
-  --hp:#D6334A;--xp:#2251FF;--gold:#B7791F;
-  --radius-sm:6px;--radius:12px;
-  --font:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;
-}
-*{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 var(--font);-webkit-text-size-adjust:100%;text-size-adjust:100%}
-button,input,textarea{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.wrap{max-width:760px;margin:0 auto;padding:14px 16px}
-header{background:var(--surface);border-top:4px solid var(--ink);border-bottom:1px solid var(--border)}
-h1{font-size:19px;margin:0;color:var(--ink)}
-h1 small{display:block;font-size:12px;font-weight:400;color:var(--text-3)}
-h2{font-size:16px;margin:0 0 8px;color:var(--ink)}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin-top:12px}
-.stat label{display:flex;justify-content:space-between;font-size:12.5px;color:var(--text-2)}
-.stat b{color:var(--ink)}
-.meter{height:10px;border-radius:5px;background:var(--surface2);border:1px solid var(--border);overflow:hidden}
-.meter i{display:block;height:100%;width:0;transition:width .4s}
-.meter.xp i{background:var(--xp)}.meter.hp i{background:var(--hp)}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;font-size:13px;color:var(--text-2)}
-.chip{background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:3px 10px}
-.chip.alert{background:var(--bad-bg);border-color:transparent;color:var(--bad);font-weight:600}
-.map{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:4px 0 0}
-.node{border:1px solid var(--border);background:var(--surface);border-radius:var(--radius-sm);padding:6px 4px;text-align:center;font-size:12px;color:var(--text-3);min-width:0}
-.node b{display:block;font-size:15px;color:var(--text-3)}
-.node.done{background:var(--good-bg);border-color:transparent;color:var(--good)}.node.done b{color:var(--good)}
-.node.cur{border:2px solid var(--accent);background:var(--accent-xl);color:var(--ink)}.node.cur b{color:var(--accent)}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin:12px 0}
-.muted{color:var(--text-3);font-size:13px}
-.btn{border:1px solid var(--border-strong);background:var(--surface);border-radius:var(--radius-sm);padding:10px 16px;cursor:pointer;min-height:44px}
-.btn-p{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:600}
-.btn-boss{background:var(--bad);border-color:var(--bad);color:#fff;font-weight:600}
-.btn:disabled{opacity:.45;cursor:not-allowed}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.msg{border-radius:var(--radius-sm);padding:10px 12px;margin:10px 0}
-.msg.bad{background:var(--bad-bg);color:var(--bad)}.msg.good{background:var(--good-bg);color:var(--good)}.msg.warn{background:var(--warn-bg);color:var(--warn)}
-.q-top{display:flex;justify-content:space-between;font-size:13px;color:var(--text-3)}
-.q-kind{font-size:12px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--accent)}
-.q-prompt{font-size:20px;font-weight:600;color:var(--ink);margin:6px 0 4px;overflow-wrap:anywhere}
-.q-hint{font-family:Consolas,'Courier New',monospace;color:var(--text-2);margin-bottom:12px;overflow-wrap:anywhere}
-.q-hint.plain{font-family:inherit}
-input[type=text],textarea,input[type=date]{width:100%;border:1px solid var(--border-strong);border-radius:var(--radius-sm);padding:10px 12px;background:var(--surface);font-size:16px}
-textarea{min-height:110px;resize:vertical}
-.fb{margin-top:10px}
-.res{list-style:none;padding:0;margin:8px 0}
-.res li{padding:6px 0;border-bottom:1px solid var(--border);font-size:14px}
-.res li small{display:block;color:var(--text-3)}
-details{margin:12px 0}
-summary{cursor:pointer;color:var(--text-2);min-height:44px;display:flex;align-items:center}
-.sync{font-weight:600}.sync.ok{color:var(--good)}.sync.bad{color:var(--bad)}
-footer a{color:var(--text-2)}
-.log{font-size:13px;color:var(--text-2);white-space:pre-wrap}
-footer{color:var(--text-3);font-size:12px;text-align:center;padding:16px}
-.nojs-note{display:none}.no-js .nojs-note{display:block}.no-js .needs-js{display:none}
-@media (max-width:600px){.stats{grid-template-columns:1fr}.map{grid-template-columns:repeat(4,1fr)}.q-prompt{font-size:18px}}
-@media (prefers-reduced-motion:reduce){.meter i{transition:none}}
-</style>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%234F46E5'/%3E%3Cpath d='M10 22V10h6.5a4 4 0 0 1 0 8H10' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="styles.css">
+<script src="theme.js"></script>
 </head>
 <body>
-<header><div class="wrap">
-  <h1>PO Banking Vocab Quest<small>Từ vựng PO ngân hàng · tiến độ lưu trên Google Sheet · <span id="ver"></span> · <span id="sync" class="sync">…</span></small></h1>
-  <div class="needs-js">
-    <div class="stats">
-      <div class="stat"><label><span id="lvName">Cấp 1</span><b id="xpTxt">0 XP</b></label><div class="meter xp"><i id="xpBar"></i></div></div>
-      <div class="stat"><label><span>❤ Máu (HP)</span><b id="hpTxt">100/100</b></label><div class="meter hp"><i id="hpBar"></i></div></div>
-    </div>
-    <div class="chips" id="chips"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-logo" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></symbol>
+    <symbol id="i-swords" viewBox="0 0 24 24"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" x2="19" y1="19" y2="13"/><line x1="16" x2="20" y1="16" y2="20"/><line x1="19" x2="21" y1="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" x2="9" y1="14" y2="18"/><line x1="7" x2="4" y1="17" y2="20"/><line x1="3" x2="5" y1="19" y2="21"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></symbol>
+    <symbol id="i-cloud-off" viewBox="0 0 24 24"><path d="m2 2 20 20"/><path d="M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193"/><path d="M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/></symbol>
+    <symbol id="i-umbrella" viewBox="0 0 24 24"><path d="M22 12a10.06 10.06 1 0 0-20 0Z"/><path d="M12 12v8a2 2 0 0 0 4 0"/><path d="M12 2v1"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5"/></symbol>
+    <symbol id="i-crown" viewBox="0 0 24 24"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></symbol>
+  </defs>
+</svg>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="./" aria-label="PO Vocab Quest — trang chính">
+      <span class="brand-mark"><svg class="i"><use href="#i-logo"/></svg></span>
+      <span class="brand-txt"><b>PO Vocab Quest</b><small id="season">Tiếng Anh ngân hàng cho Product Owner</small></span>
+    </a>
+    <button class="sync" id="sync" type="button" hidden aria-live="polite"></button>
+    <button class="icon-btn" id="btnTheme" type="button" aria-label="Đổi giao diện sáng/tối" title="Sáng / tối"><svg class="i"><use href="#i-moon"/></svg></button>
+    <button class="icon-btn" id="btnSettings" type="button" aria-label="Cài đặt" title="Cài đặt" hidden><svg class="i"><use href="#i-settings"/></svg></button>
   </div>
-</div></header>
-<main class="wrap">
-  <p class="msg warn nojs-note">Trình xem này đang tắt JavaScript. Hãy bật JavaScript (Chrome/Edge/Safari) để chơi.</p>
-  <div class="needs-js">
-    <div id="banner"></div>
-    <section class="card" id="login" hidden>
-      <h2>🔑 Nhập mã khóa</h2>
-      <p class="muted">Mã do anh đặt lúc khởi tạo (lưu trong Script Properties). Nhập 1 lần, trình duyệt này sẽ nhớ.</p>
-      <form id="loginForm" class="row"><input type="password" id="tokenIn" aria-label="Mã khóa" autocomplete="current-password" style="flex:1;min-width:200px"><button class="btn btn-p">Vào chơi</button></form>
-    </section>
-    <div id="game" hidden>
-    <section class="card"><h2>🗺 Bản đồ Mùa 1</h2><div class="map" id="map"></div><p class="muted" id="stageTxt"></p></section>
-    <section class="card" id="stage"></section>
-    <details><summary>⚙ Tiến độ · nghỉ phép · nhật ký</summary>
-      <div class="card">
-        <h2>Kết nối</h2>
-        <p class="muted">Dữ liệu nằm ở Google Sheet của anh (tab Deck · Stages · Player · Progress · Log). Sửa kho từ / phần thưởng trực tiếp trên Sheet rồi bấm Tải lại.</p>
-        <div class="row"><button class="btn" id="btnReload">⟳ Tải lại từ Sheet</button><button class="btn" id="btnLogout">Quên mã khóa trên máy này</button></div>
-      </div>
-      <div class="card">
-        <h2>🏖 Nghỉ phép (không mất máu)</h2>
-        <p class="muted">Tối đa 14 ngày/lần, chỉ đặt từ hôm nay trở đi. Chủ nhật luôn được nghỉ.</p>
-        <div class="row"><input type="date" id="pFrom" aria-label="Từ ngày" style="max-width:180px"><input type="date" id="pTo" aria-label="Đến ngày" style="max-width:180px"><button class="btn" id="btnPause">Đặt nghỉ</button></div>
-      </div>
-      <div class="card"><h2>Nhật ký</h2><div class="log" id="log"></div></div>
-    </details>
-    </div>
-  </div>
+</header>
+
+<main id="app" tabindex="-1">
+  <noscript><div class="center"><div class="card login"><h1>Cần bật JavaScript</h1><p class="muted">PO Vocab Quest chạy trong trình duyệt — hãy bật JavaScript (Chrome, Edge, Safari) để chơi.</p></div></div></noscript>
 </main>
-<footer>PO Banking Vocab Quest · <a href="https://github.com/tuanttstb-debug/po-vocab-quest/blob/main/RULES.md">Luật chơi</a></footer>
+
+<dialog class="sheet" id="dlgSettings" aria-labelledby="setTitle">
+  <div class="sheet-h"><h2 id="setTitle">Cài đặt</h2><button class="icon-btn" type="button" data-close aria-label="Đóng"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="sheet-b">
+    <section class="sec">
+      <h3><svg class="i sm"><use href="#i-monitor"/></svg>Giao diện</h3>
+      <p class="muted">Lưu theo trình duyệt này.</p>
+      <div class="seg" role="group" aria-label="Chế độ giao diện">
+        <button type="button" data-theme-set="light"><svg class="i sm"><use href="#i-sun"/></svg>Sáng</button>
+        <button type="button" data-theme-set="dark"><svg class="i sm"><use href="#i-moon"/></svg>Tối</button>
+        <button type="button" data-theme-set="auto"><svg class="i sm"><use href="#i-monitor"/></svg>Theo máy</button>
+      </div>
+    </section>
+    <section class="sec">
+      <h3><svg class="i sm"><use href="#i-cloud"/></svg>Đồng bộ</h3>
+      <p class="muted">Tiến độ lưu trên Google Sheet riêng (tab Deck · Stages · Player · Progress · Log). Sửa kho từ hoặc phần thưởng trên Sheet rồi bấm Tải lại.</p>
+      <div class="row"><button class="btn btn-sm" type="button" id="btnReload"><svg class="i sm"><use href="#i-refresh"/></svg>Tải lại từ Sheet</button></div>
+    </section>
+    <section class="sec">
+      <h3><svg class="i sm"><use href="#i-umbrella"/></svg>Nghỉ phép</h3>
+      <p class="muted">Ngày nghỉ không mất máu, không đứt chuỗi. Tối đa 14 ngày/lần, chỉ từ hôm nay trở đi. Chủ nhật luôn được nghỉ.</p>
+      <div class="dates">
+        <label class="field" style="margin:0"><span class="sr-only">Từ ngày</span><input type="date" id="pFrom" aria-label="Từ ngày"></label>
+        <label class="field" style="margin:0"><span class="sr-only">Đến ngày</span><input type="date" id="pTo" aria-label="Đến ngày"></label>
+      </div>
+      <div class="row" style="margin-top:10px"><button class="btn btn-sm" type="button" id="btnPause"><svg class="i sm"><use href="#i-calendar"/></svg>Đặt lịch nghỉ</button></div>
+      <ul class="log" id="pauseList" style="margin-top:8px"></ul>
+    </section>
+    <section class="sec">
+      <h3><svg class="i sm"><use href="#i-history"/></svg>Nhật ký gần đây</h3>
+      <ul class="log" id="logList"></ul>
+    </section>
+    <section class="sec">
+      <h3><svg class="i sm"><use href="#i-key"/></svg>Thiết bị này</h3>
+      <p class="muted">Xoá mã khoá đã lưu trên trình duyệt này. Tiến độ trên Sheet vẫn giữ nguyên.</p>
+      <button class="btn btn-sm" type="button" id="btnLogout"><svg class="i sm"><use href="#i-logout"/></svg>Đăng xuất</button>
+    </section>
+    <p class="muted" style="margin-top:16px"><a href="https://github.com/tuanttstb-debug/po-vocab-quest/blob/main/RULES.md" target="_blank" rel="noopener">Luật chơi</a> · <span id="ver"></span></p>
+  </div>
+</dialog>
+
+<dialog class="modal" id="dlgConfirm" aria-labelledby="cfTitle">
+  <h2 id="cfTitle"></h2>
+  <p id="cfBody"></p>
+  <div class="row"><button class="btn btn-sm" type="button" id="cfNo">Huỷ</button><button class="btn btn-sm btn-primary" type="button" id="cfYes">Đồng ý</button></div>
+</dialog>
+
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
 <script src="config.js"></script>
 <script src="engine.js"></script>
 <script src="app.js"></script>

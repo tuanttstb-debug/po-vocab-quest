@@ -1,6 +1,6 @@
 # LUẬT CHƠI — PO Banking Vocab Quest (Mùa 1)
 
-> Nguồn chuẩn luật. Đổi luật → sửa bảng này TRƯỚC, rồi sửa `CFG` trong `src/engine.js`, chạy `node test/core.mjs`, build lại HTML.
+> Nguồn chuẩn luật. Đổi luật → sửa bảng này TRƯỚC, rồi sửa `CFG` trong `docs/engine.js`, chạy `node test/core.mjs` (web + CLI dùng chung lõi này).
 > Chốt 2026-12-02 (anh duyệt triển khai). Mượn cơ chế từ: Habitica (HP/XP/khiên), Leitner/FSRS (lịch ôn), qwerty-learner (gõ lại từ), earthworm (dùng từ trong câu).
 
 ## 1. Nhiệm vụ ngày (5–7 phút)
@@ -26,10 +26,10 @@
 |---|---|
 | Thẻ đúng / gần đúng | +10 / +5 XP |
 | Hoàn thành nhiệm vụ ngày (lần đầu trong ngày) | +20 XP · +5 HP · chuỗi +1 |
-| Câu thật | +20 XP khi em chấm trong `/eng` · +10 XP tự chấm trên HTML/`play` |
+| Câu thật | +20 XP khi em chấm trong `/eng` · +10 XP tự chấm trên web/`play` |
 | Bài nói (dán bản chép Win+H vào `/eng`) | tới +30 XP, 1 lần/ngày |
 | Chuỗi mỗi 7 ngày | +1 🛡 khiên (giữ tối đa 2) |
-| Thắng boss | +100 XP · HP đầy · +1 khiên · mở chặng sau · **phần thưởng thật anh tự đặt** (`deck/stages.json` → `reward`) |
+| Thắng boss | +100 XP · HP đầy · +1 khiên · mở chặng sau · **phần thưởng thật anh tự đặt** (Google Sheet, tab Stages → cột `reward`) |
 Cấp: Intern 0 · Analyst 150 · Associate PO 400 · Product Owner 800 · Senior PO 1.300 · Lead PO 2.000 · Head of Product 3.000 · CPO 4.500 XP.
 
 ## 4. Phạt
@@ -47,4 +47,4 @@ Cấp: Intern 0 · Analyst 150 · Associate PO 400 · Product Owner 800 · Senio
 - Trong `/eng`, em chấm thêm bài viết theo rubric 4 trục của `KHUNG_TUAN.md` và đưa bản nói sang hơn → anh đọc to 60–90s (bài nói +30 XP).
 
 ## 6. Chặng ↔ lộ trình
-Bảng 8 chặng + đề boss ở `deck/stages.json`, ánh xạ vào lộ trình ở `../LO_TRINH.md` §0a. Ngày đích chặng là nhịp gợi ý; qua chặng bằng thắng boss.
+Bảng 8 chặng + đề boss ở tab Stages (hạt giống `seed/stages.json`). Ngày đích chặng là nhịp gợi ý; qua chặng bằng thắng boss.
