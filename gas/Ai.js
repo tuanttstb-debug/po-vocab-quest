@@ -2,7 +2,8 @@
  * chuỗi model (Script Property PVQ_AI_CHAIN, mặc định Flash → Flash-Lite) · 503/500 backoff · 429 nhảy model kế · 404 model chết → model kế.
  * Key: Script Property GEMINI_API_KEY (KHÔNG nằm trong repo). Giới hạn PVQ_AI_DAILY lượt/ngày (mặc định 40) để giữ hạn mức miễn phí.
  * Phần thuần (prompt · schema · chuẩn hoá kết quả) không gọi dịch vụ Google → test được bằng Node (test/gas.mjs). */
-var PVQ_AI_DEFAULT_CHAIN = ['gemini-flash-latest', 'gemini-flash-lite-latest'];
+// Flash-Lite trước (anh chốt 2026-12-03: ngữ pháp câu ngắn model nhẹ đủ tốt, nhanh ~1,5 s) → Flash dự phòng.
+var PVQ_AI_DEFAULT_CHAIN = ['gemini-flash-lite-latest', 'gemini-flash-latest'];
 var PVQ_AI_MAX_CHARS = 2000;
 
 var PVQ_AI_SCHEMA = {
@@ -62,6 +63,7 @@ function pvqAiParse(raw, req) {
   var TYPES = ['grammar', 'collocation', 'word_choice', 'spelling', 'tone', 'clarity'];
   (Array.isArray(o.issues) ? o.issues : []).slice(0, boss ? 6 : 4).forEach(function (x) {
     if (!x || !x.original || !x.fix) return;
+    if (String(x.original).trim().toLowerCase() === String(x.fix).trim().toLowerCase()) return; // "sửa" mà không đổi gì → bỏ
     out.issues.push({ original: str(x.original, 300), fix: str(x.fix, 300), type: TYPES.indexOf(x.type) >= 0 ? x.type : 'clarity', why: str(x.why, 300),
       found: text.indexOf(String(x.original)) >= 0 });
   });
@@ -82,6 +84,9 @@ function pvqAiChain_() {
   try {
     var arr = String(raw).trim().charAt(0) === '[' ? JSON.parse(raw) : String(raw).split(',');
     arr = arr.map(function (s) { return String(s).trim(); }).filter(Boolean);
+    // Script Property chỉ quyết model NÀO dùng được; thứ tự luôn theo PVQ_AI_DEFAULT_CHAIN (model lạ xếp cuối).
+    var rank = function (m) { var i = PVQ_AI_DEFAULT_CHAIN.indexOf(m); return i < 0 ? 99 : i; };
+    arr.sort(function (a, b) { return rank(a) - rank(b); });
     return arr.length ? arr : PVQ_AI_DEFAULT_CHAIN.slice();
   } catch (e) { return PVQ_AI_DEFAULT_CHAIN.slice(); }
 }
@@ -98,7 +103,7 @@ function pvqAiClass_(code, status) {
 function pvqGemini_(payload) {
   var key = pvqProps_().getProperty('GEMINI_API_KEY');
   if (!key) throw new Error('GEMINI_NOKEY|Chưa cấu hình GEMINI_API_KEY trong Script Properties.');
-  var chain = pvqAiChain_(), lastErr = null;
+  var chain = pvqAiChain_(), lastErr = null, trail = [];
   for (var mi = 0; mi < chain.length; mi++) {
     var model = chain[mi], maxAttempts = mi === 0 ? 2 : 1, schemaDropped = false;
     for (var attempt = 0; attempt < maxAttempts; attempt++) {
@@ -109,6 +114,7 @@ function pvqGemini_(payload) {
         code = resp.getResponseCode();
         try { json = JSON.parse(resp.getContentText()); } catch (pe) { json = null; }
       } catch (netErr) {
+        if (/external_request|UrlFetchApp/i.test(netErr.message)) throw new Error('GEMINI_PERMISSION|' + netErr.message);
         lastErr = new Error('GEMINI_OVERLOADED|' + netErr.message);
         if (attempt < maxAttempts - 1) { pvqSleep_(attempt); continue; }
         break;
@@ -116,7 +122,7 @@ function pvqGemini_(payload) {
       var ms = Date.now() - t0;
       if (code === 200 && json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts) {
         var txt = json.candidates[0].content.parts.filter(function (p) { return p.text != null && !p.thought; }).map(function (p) { return p.text; }).join('');
-        if (txt) return { text: txt, model: model, ms: ms, fallback: mi > 0 };
+        if (txt) return { text: txt, model: model, ms: ms, fallback: mi > 0, trail: trail.join(' ; ') };
       }
       if (code === 200) { lastErr = new Error('GEMINI_EMPTY|' + ((json && json.candidates && json.candidates[0] && json.candidates[0].finishReason) || 'NO_CONTENT')); break; }
       var emsg = json && json.error && json.error.message ? json.error.message : 'HTTP ' + code;
@@ -126,6 +132,7 @@ function pvqGemini_(payload) {
       }
       if (klass === 'BADREQUEST') throw new Error('GEMINI_BADREQUEST|' + emsg);
       if (klass === 'AUTH') throw new Error('GEMINI_AUTH|' + emsg);
+      trail.push(model + ' ' + code + ' ' + klass);
       if (klass === 'MODEL_DEAD') { lastErr = new Error('GEMINI_MODELDEAD|' + model + ': ' + emsg); break; }
       if (klass === 'QUOTA') { lastErr = new Error('GEMINI_QUOTA|' + emsg); break; }
       lastErr = new Error('GEMINI_OVERLOADED|' + emsg);
@@ -149,14 +156,14 @@ function pvqReview_(req) {
   try {
     var g = pvqGemini_(pvqAiPrompt(r));
     var review = pvqAiParse(g.text, r);
-    pvqAiLog_(day, 'ok ' + g.model + ' ' + g.ms + 'ms ' + r.kind + ' ' + review.score + '/20');
+    pvqAiLog_(day, 'ok ' + g.model + ' ' + g.ms + 'ms ' + r.kind + ' ' + review.score + '/20' + (g.trail ? ' · trước đó: ' + g.trail : ''));
     return { ok: true, review: review, model: g.model, ms: g.ms, left: cap - n - 1 };
   } catch (e) {
     var m = String(e && e.message || e), code = (/^GEMINI_([A-Z]+)\|/.exec(m) || [])[1] || 'ERROR';
     pvqAiLog_(day, 'err ' + code + ' ' + m.slice(0, 200));
     var friendly = { NOKEY: 'Chưa bật AI (thiếu GEMINI_API_KEY).', QUOTA: 'Gemini miễn phí đang hết hạn mức — thử lại sau ít phút.',
       OVERLOADED: 'Gemini đang quá tải — thử lại sau ít phút.', MODELDEAD: 'Gemini đang quá tải — thử lại sau ít phút.',
-      AUTH: 'Key Gemini không hợp lệ.', EMPTY: 'AI không trả được kết quả — thử lại.' }[code];
+      AUTH: 'Key Gemini không hợp lệ.', PERMISSION: 'Apps Script chưa được cấp quyền gọi Gemini — chạy hàm refreshAiModelChain 1 lần trong trình soạn.', EMPTY: 'AI không trả được kết quả — thử lại.' }[code];
     return { ok: false, code: code, retriable: ['QUOTA', 'OVERLOADED', 'MODELDEAD', 'EMPTY'].indexOf(code) >= 0, error: friendly || ('Lỗi AI: ' + m.replace(/^GEMINI_[A-Z]+\|/, '').slice(0, 200)) };
   }
 }
