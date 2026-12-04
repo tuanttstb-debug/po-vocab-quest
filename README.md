@@ -6,7 +6,7 @@ Game luyện từ vựng tiếng Anh chuyên ngành ngân hàng cho Product Owne
 |---|---|
 | Web (GitHub Pages) | `docs/` — `index.html` · `styles.css` · `app.js` · `config.js` (địa chỉ API) |
 | Lõi game dùng chung web + CLI | `docs/engine.js` |
-| API (Google Apps Script, DB = Google Sheet: Deck · Stages · Player · Progress · Log) | `gas/` |
+| API (Google Apps Script, DB = Google Sheet: Deck · Stages · Player · Progress · Log · History) | `gas/` |
 | CLI / Claude Code | `cli.mjs` — cấu hình `.pvq-secret.json` (không commit) |
 | Luật chơi | `RULES.md` · kho hạt giống `seed/` · hệ thiết kế `design-system/po-vocab-quest/MASTER.md` |
 

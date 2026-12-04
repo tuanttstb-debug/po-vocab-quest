@@ -49,3 +49,12 @@ Cấp: Intern 0 · Analyst 150 · Associate PO 400 · Product Owner 800 · Senio
 
 ## 6. Chặng ↔ lộ trình
 Bảng 8 chặng + đề boss ở tab Stages (hạt giống `seed/stages.json`). Ngày đích chặng là nhịp gợi ý; qua chặng bằng thắng boss.
+
+## 7. Lịch sử học (từ v2.1, 04/12/2026)
+| Ghi gì | Khi nào | Ở đâu |
+|---|---|---|
+| Nhiệm vụ ngày / trắc nghiệm boss: từng thẻ (đúng · gần đúng · sai + chữ anh gõ) | lúc chấm xong, gửi kèm lệnh lưu tiến độ (mất mạng → giữ trên máy, gửi lần lưu sau) | tab `History` |
+| Câu thật / bài viết boss + toàn bộ nhận xét AI (lỗi · sửa · bản tốt hơn · bản nói · mẹo từ) | ngay khi AI chấm xong (mỗi lần "Phân tích lại" là 1 mục mới) | tab `History` |
+- Web: nút 🕘 trên thanh trên hoặc thẻ "Ôn lại phiên trước" → lọc **Tất cả · Câu viết & AI · Thẻ hay sai**. **Tự kiểm tra**: che bản sửa + bản viết tốt hơn — đọc lại câu cũ, tự sửa trong đầu, rồi bấm "Đã nhớ lại — hiện bản sửa".
+- CLI / `/eng`: `node cli.mjs history [--ai | --sai] [--n 10]`. Lệnh `review` (kiểm AI) không ghi lịch sử. Chỉ để xem lại — không đổi XP/HP/luật.
+- Phiên trước 04/12/2026 không có dữ liệu (bản cũ chưa lưu câu + nhận xét).

@@ -1,8 +1,8 @@
-/* Code.js — API Apps Script cho PO Banking Vocab Quest. DB = Google Sheet gắn kèm (5 tab: Deck, Stages, Player, Progress, Log).
+/* Code.js — API Apps Script cho PO Banking Vocab Quest. DB = Google Sheet gắn kèm (6 tab: Deck, Stages, Player, Progress, Log, History).
  * Gọi: POST body JSON (Content-Type text/plain để tránh CORS preflight) { action, token, ... }.
  * Bảo mật: mã khóa lưu ở Script Properties (PVQ_TOKEN), KHÔNG nằm trong repo. Lần đầu: action 'init' đặt mã (chỉ khi chưa có).
  * Logic game KHÔNG ở đây — chạy ở trình duyệt/CLI (docs/engine.js). Server chỉ lưu/đọc + chống ghi đè (rev). */
-var PVQ_VER = '1.1';
+var PVQ_VER = '1.2';
 
 function doGet() { return pvqJson_({ ok: true, app: 'po-vocab-quest', ver: PVQ_VER }); }
 
@@ -17,6 +17,7 @@ function doPost(e) {
       case 'save': return pvqJson_(pvqSave_(req));
       case 'seed': return pvqJson_(pvqSeed_(req));
       case 'review': return pvqJson_(pvqReview_(req));
+      case 'history': return pvqJson_(pvqHistory_(req));
       case 'aiinfo': return pvqJson_({ ok: true, hasKey: !!pvqProps_().getProperty('GEMINI_API_KEY'), chain: pvqAiChain_(), daily: Number(pvqProps_().getProperty('PVQ_AI_DAILY') || 40), used: pvqProps_().getProperty('PVQ_AI_USED') || '' });
       default: return pvqJson_({ ok: false, error: 'action không hợp lệ: ' + req.action });
     }
@@ -103,8 +104,9 @@ function pvqSave_(req) {
       sh.getRange(sh.getLastRow() + 1, 1, logs.length, 4).setNumberFormat('@')
         .setValues(logs.map(function (l) { return [now, String(l[0] || ''), String(l[1] || ''), String(l[2] || '').slice(0, 2000)]; }));
     }
+    var hist = pvqHistAppend_(req.hist);
     pvqProps_().setProperty('PVQ_REV', String(rev + 1));
-    return { ok: true, rev: rev + 1 };
+    return { ok: true, rev: rev + 1, hist: hist };
   } finally { lock.releaseLock(); }
 }
 
@@ -122,4 +124,39 @@ function pvqSeed_(req) {
     }
     return { ok: true, deck: req.deck.length, stages: req.stages.length };
   } finally { lock.releaseLock(); }
+}
+
+// ───────── Lịch sử phiên (tab History) — xem lại & ôn tập ─────────
+function pvqHistSheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName('History'), head = PVQ_TABS.History;
+  if (!sh) { // Sheet tạo trước bản 1.2 chưa có tab này → tự tạo
+    sh = ss.insertSheet('History');
+    sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+/** Ghi thêm các mục lịch sử (bỏ mục không hợp lệ). Trả số dòng đã ghi. Không bao giờ ném lỗi ra ngoài — lịch sử không được phá việc lưu tiến độ. */
+function pvqHistAppend_(entries) {
+  try {
+    if (!Array.isArray(entries) || !entries.length) return 0;
+    var now = new Date().toISOString();
+    var rows = entries.slice(0, 10).map(function (e) { return pvqHistRow(e, now); }).filter(Boolean);
+    if (!rows.length) return 0;
+    var sh = pvqHistSheet_(), n = PVQ_TABS.History.length;
+    sh.getRange(sh.getLastRow() + 1, 1, rows.length, n).setNumberFormat('@').setValues(rows);
+    return rows.length;
+  } catch (e) { return 0; }
+}
+
+/** action 'history' — { kind?: 'ai'|'quest'|'all', offset?, limit? } → mục mới nhất trước. */
+function pvqHistory_(req) {
+  var sh = pvqHistSheet_(), last = sh.getLastRow();
+  var rows = last < 2 ? [] : sh.getRange(2, 1, last - 1, PVQ_TABS.History.length).getDisplayValues();
+  var want = req.kind === 'ai' ? ['sentence', 'boss'] : req.kind === 'quest' ? ['quest', 'boss-quiz'] : PVQ_HIST_KINDS;
+  var list = [];
+  for (var i = rows.length - 1; i >= 0; i--) if (rows[i][0] && want.indexOf(rows[i][2]) >= 0) list.push(rows[i]);
+  var offset = Math.max(0, Number(req.offset) || 0), limit = Math.max(1, Math.min(100, Number(req.limit) || 30));
+  return { ok: true, total: list.length, offset: offset, items: list.slice(offset, offset + limit).map(pvqHistParse), more: offset + limit < list.length };
 }

@@ -3,6 +3,7 @@
 // Lõi: docs/engine.js · luật: RULES.md · cấu hình: .pvq-secret.json { "api": "https://script.google.com/macros/s/…/exec", "token": "…" } (gitignore)
 // Lệnh: status | quest | answer <đ1> … | cau "<câu>" [--xp N] | noi --xp N | boss | boss-answer --essay "<bài>" <đ1> … |
 //       nghi <YYYY-MM-DD> [<YYYY-MM-DD>] | play | log | check
+//       history [--ai | --sai] [--n 10] (xem lại phiên trước: câu viết + nhận xét AI · thẻ hay sai)
 //       init (đặt mã khoá lần đầu) | seed [--force] (nạp seed/ lên tab Deck + Stages) | ping
 // Đáp án/câu có dấu nháy → --file <tệp> (mỗi dòng 1 đáp án) · --essay-file <tệp>. Thử nghiệm: PVQ_API=http://localhost:8787/api (server test/serve.mjs).
 import { createRequire } from 'node:module';
@@ -21,7 +22,7 @@ let args = process.argv.slice(2);
 const opt = (name) => { const i = args.indexOf(name); if (i < 0) return null; const v = args[i + 1]; args.splice(i, 2); return v; };
 const flag = (name) => { const i = args.indexOf(name); if (i < 0) return false; args.splice(i, 1); return true; };
 const today = E.localToday();
-const fileArg = opt('--file'), essayFile = opt('--essay-file'), xpArg = opt('--xp'), force = flag('--force');
+const fileArg = opt('--file'), essayFile = opt('--essay-file'), xpArg = opt('--xp'), nArg = opt('--n'), force = flag('--force');
 const cmd = args.shift() || 'status';
 if (fileArg) args = readFileSync(fileArg, 'utf8').replace(/\r/g, '').replace(/\n$/, '').split('\n');
 if (essayFile) { const t = readFileSync(essayFile, 'utf8'); if (cmd === 'cau') args = [t]; else args.push('--essay', t); }
@@ -36,7 +37,8 @@ async function api(action, body = {}) {
 }
 
 // Phiên: tải 1 lần → chạy lệnh trên state → lưu 1 lần (rev chống ghi đè với web)
-let rev = 0, deck = null, st = null, sentTop = null;
+let rev = 0, deck = null, st = null, sentTop = null, histQ = []; // histQ: mục lịch sử gửi kèm lần save tới (tab History)
+const histOf = (kind, r, stage) => ({ kind, day: today, stage, score: r.score + '/' + r.total, items: r.results.map((x) => [x.id, x.result, x.input || '']) });
 async function open() {
   const r = await api('load');
   rev = r.rev; deck = E.buildDeck(r.deck || [], r.stages || []);
@@ -49,9 +51,9 @@ async function save() {
   const L = st.log || [];
   let n = sentTop == null ? L.length : L.indexOf(sentTop); if (n < 0) n = 0;
   const logs = L.slice(0, Math.min(n, 50)).reverse().map((l) => [l.slice(0, 10), 'event', l.slice(13)]);
-  const r = await api('save', { rev, state: st, logs });
+  const r = await api('save', { rev, state: st, logs, hist: histQ });
   if (r.conflict) throw new Error('Sheet vừa được cập nhật ở nơi khác (web) — chạy lại lệnh để lấy bản mới.');
-  rev = r.rev; sentTop = L[0] || null;
+  rev = r.rev; sentTop = L[0] || null; histQ = [];
 }
 
 const bar = (v, max, w = 20) => { const f = Math.max(0, Math.min(w, Math.round(v / max * w))); return '█'.repeat(f) + '░'.repeat(w - f); };
@@ -126,7 +128,7 @@ ${v.summary}`);
     }
     case 'answer': {
       await open();
-      const r = E.answerQuest(st, deck, today, args); await save();
+      const r = E.answerQuest(st, deck, today, args); histQ.push(histOf('quest', r, st.stage)); await save();
       printResults(r);
       console.log(`\nKết quả: ${r.score}/${r.total} đúng` + (r.firstToday ? ` · +${E.CFG.xp.quest} XP hoàn thành · +${E.CFG.questHeal} HP` : ' · (đã tính thưởng ngày trước đó)'));
       r.rewards.forEach((x) => console.log(x));
@@ -151,7 +153,7 @@ ${v.summary}`);
     case 'boss-answer': {
       await open();
       const essay = opt('--essay') || '';
-      const r = E.answerBoss(st, deck, today, args, essay); await save();
+      const stg = st.pending && st.pending.stage, r = E.answerBoss(st, deck, today, args, essay); histQ.push(histOf('boss-quiz', r, stg)); await save();
       printResults(r);
       console.log(`\nTrắc nghiệm ${r.score}/${r.total} (cần ${r.needScore}) ${r.quizOk ? '✅' : '❌'} · Bài viết dùng ${r.used.length} từ (cần ${r.needTerms}) ${r.essayOk ? '✅' : '❌'}: ${r.used.join(', ')}`);
       console.log(r.win ? r.rewards.join('\n') : `💀 Thua — đánh lại từ ${E.viDate(r.retryAfter)}. Ôn thẻ sai trong nhiệm vụ ngày.`);
@@ -159,11 +161,48 @@ ${v.summary}`);
     }
     case 'nghi': await open(); E.addPause(st, today, args[0], args[1] || args[0]); await save(); console.log(`🏖 Đã đặt nghỉ ${args[0]} → ${args[1] || args[0]} (không mất HP, không tính chuỗi).`); break;
     case 'play': await open(); await play(); break;
-    default: console.log('Lệnh không rõ: ' + cmd + '\nDùng: status | quest | answer … | cau "…" | noi --xp N | boss | boss-answer --essay "…" … | nghi | play | log | check | init | seed | ping');
+    case 'history': await history(); break;
+    default: console.log('Lệnh không rõ: ' + cmd + '\nDùng: status | quest | answer … | cau "…" | noi --xp N | boss | boss-answer --essay "…" … | nghi | play | log | check | history [--ai|--sai] [--n N] | init | seed | ping');
   }
 } catch (e) { console.log('⚠ ' + e.message); process.exitCode = 1; }
 
 // Chơi tương tác trong cửa sổ PowerShell/terminal thật (không dùng trong Bash của Claude Code)
+// Lịch sử (tab History): --ai = câu viết + nhận xét AI · --sai = thẻ hay sai · mặc định tất cả. /eng dùng để ôn lại.
+async function history() {
+  const ai = flag('--ai'), sai = flag('--sai'), n = Math.max(1, +(nArg || (sai ? 100 : 10)));
+  const r = await api('history', { kind: sai ? 'quest' : ai ? 'ai' : 'all', limit: n });
+  if (!r.items.length) { console.log('(chưa có lịch sử — bắt đầu ghi từ web v2.1)'); return; }
+  const ld = await api('load'); const dk = E.buildDeck(ld.deck || [], ld.stages || []);
+  const term = (id) => (dk.byId[id] ? dk.byId[id].terms[0] : id);
+  if (sai) {
+    const agg = new Map();
+    for (const it of r.items) for (const [id, res, inp] of it.data.items || []) {
+      const a = agg.get(id) || { seen: 0, miss: 0, last: '', day: '' }; a.seen++;
+      if (res !== 'right') { a.miss++; if (!a.day) { a.day = it.day; a.last = inp; } }
+      agg.set(id, a);
+    }
+    const list = [...agg].filter(([, a]) => a.miss).sort((x, y) => y[1].miss - x[1].miss).slice(0, 30);
+    console.log(`🔁 ${list.length} thẻ hay sai trong ${r.items.length} phiên gần nhất:`);
+    list.forEach(([id, a]) => console.log(`  ${a.miss}/${a.seen}× ${term(id)} — ${dk.byId[id] ? dk.byId[id].vi : ''} (gần nhất ${E.viDate(a.day)}${a.last ? ', gõ: "' + a.last + '"' : ''})`));
+    return;
+  }
+  console.log(`📚 ${r.items.length}/${r.total} mục mới nhất`);
+  for (const it of r.items) {
+    if (it.kind === 'quest' || it.kind === 'boss-quiz') {
+      const miss = (it.data.items || []).filter((x) => x[1] !== 'right').map((x) => term(x[0]));
+      console.log(`\n${E.viDate(it.day)} · ${it.kind === 'quest' ? 'Nhiệm vụ' : 'Boss trắc nghiệm'} ${it.score} đúng` + (miss.length ? ` · sai: ${miss.join(', ')}` : ''));
+      continue;
+    }
+    const v = it.data.review || {};
+    console.log(`\n${E.viDate(it.day)} · ${it.kind === 'boss' ? 'Bài boss' : 'Câu thật'} · AI ${v.score}/20${v.rubric ? ` (ND ${v.rubric.content} · CT ${v.rubric.structure} · NN ${v.rubric.language} · TP ${v.rubric.impact})` : ''}`);
+    console.log(`  ✍ ${it.text}`);
+    (v.issues || []).forEach((x, i) => console.log(`  ${i + 1}. "${x.original}" → "${x.fix}" — ${x.why}`));
+    if (v.improved) console.log(`  ✨ ${v.improved}`);
+    if (v.spoken && v.spoken !== v.improved) console.log(`  🎙 ${v.spoken}`);
+    if (v.vocab_tip) console.log(`  💡 ${v.vocab_tip}`);
+  }
+}
+
 async function play() {
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   const ask = (q) => new Promise((res) => rl.question(q, res));
@@ -177,7 +216,7 @@ async function play() {
     console.log(g.result === 'right' ? '   ✅' : `   ${icon[g.result]} ${g.answer} · ${g.example}`);
     inputs.push(a);
   }
-  const r = E.answerQuest(st, deck, today, inputs); await save();
+  const r = E.answerQuest(st, deck, today, inputs); histQ.push(histOf('quest', r, st.stage)); await save();
   console.log(`\nKết quả ${r.score}/${r.total}` + (r.firstToday ? ` · +${E.CFG.xp.quest} XP` : ''));
   r.rewards.forEach((x) => console.log(x));
   const s = await ask(`\n✍ Câu thật — viết 1–2 câu dùng ${r.words.map((w) => '"' + w + '"').join(' và ')} (Enter để bỏ qua):\n> `);

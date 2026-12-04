@@ -408,3 +408,51 @@ mark.err sup { font-size: 10px; font-weight: 700; margin-left: 1px; }
 .rb .bar { margin: 0; } .rb .bar i { background: var(--primary); }
 .rb b { text-align: right; color: var(--text); }
 @media (max-width: 560px) { .better { flex-direction: column; } .rb { grid-template-columns: 96px 1fr 32px; } }
+
+/* ───────── Lịch sử học ───────── */
+svg.i.flip { transform: scaleX(-1); }
+.hist { max-width: 820px; }
+.hist .back { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 8px -12px; }
+.hist-head h1 { font-size: 26px; letter-spacing: -.02em; margin: 0 0 4px; }
+.hist-head p { margin: 0 0 16px; }
+.hist-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.hist-bar .seg { max-width: 100%; overflow-x: auto; }
+.hist-bar .seg button { white-space: nowrap; }
+.switch { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text-2); cursor: pointer; min-height: 44px; }
+.switch input { width: 18px; height: 18px; accent-color: var(--primary); margin: 0; }
+.switch input:disabled + span { opacity: .5; }
+.hist-day + .hist-day { margin-top: 24px; }
+.hist-dh { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--text-3); margin: 0 0 10px; }
+.hist-list { display: grid; gap: 10px; }
+.hist-item { padding: 0; }
+.hist-item > summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 14px 16px; cursor: pointer; border-radius: var(--radius-lg); min-height: 56px; }
+.hist-item > summary::-webkit-details-marker { display: none; }
+.hist-item > summary:hover { background: var(--surface-2); }
+.hi-ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: none; background: var(--primary-soft); color: var(--primary-text); }
+.k-quest .hi-ic { background: var(--surface-2); color: var(--text-2); }
+.k-boss .hi-ic, .k-boss-quiz .hi-ic { background: var(--danger-soft); color: var(--danger); }
+.hi-main { flex: 1; min-width: 0; display: grid; }
+.hi-main b { font-size: 15px; font-weight: 600; }
+.hi-sub { font-size: 13.5px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hi-chev { color: var(--text-3); display: grid; transition: transform .2s var(--ease); }
+.hist-item[open] .hi-chev { transform: rotate(180deg); }
+.hist-item[open] > summary { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.hi-body { padding: 0 16px 16px; }
+.hi-body > .ai { margin-top: 0; }
+.hi-body > .review { border-top: 1px solid var(--border); }
+.hi-body > .boss-prompt { margin: 4px 0 14px; }
+.hist-empty { text-align: center; padding: 32px 20px; color: var(--text-3); }
+.hist-empty p { margin: 8px 0 0; }
+.hist-empty b { color: var(--text); }
+.ai-reveal { display: none; }
+.quiz .ai-reveal { display: inline-flex; margin-bottom: 14px; }
+.quiz .ai:not(.peek) .fix-line b, .quiz .ai:not(.peek) .fix-why, .quiz .ai:not(.peek) .better p, .quiz .ai:not(.peek) .ai-tip span { filter: blur(7px); user-select: none; }
+.quiz .ai:not(.peek) .better-act, .quiz .ai:not(.peek) .ai-sum { visibility: hidden; }
+.mk.wrong { font-size: 12px; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .hi-chev { transition: none; } }
+@media (max-width: 560px) {
+  .hist-bar .seg { width: 100%; }
+  .hist-bar .seg button { flex: 1; justify-content: center; padding: 0 6px; font-size: 13.5px; }
+  .hist-bar .seg button svg { display: none; }
+  .hist-head h1 { font-size: 22px; }
+}

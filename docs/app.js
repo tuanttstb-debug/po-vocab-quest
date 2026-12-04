@@ -4,9 +4,9 @@
 (function () {
   'use strict';
   document.documentElement.classList.remove('no-js');
-  var E = window.PVQ, CONF = window.PVQ_CONFIG || {}, VER = 'v2.0';
+  var E = window.PVQ, CONF = window.PVQ_CONFIG || {}, VER = 'v2.1';
   var K = { token: 'pvq-token', api: 'pvq-api', theme: 'pvq-theme', unsaved: 'pvq-unsaved' };
-  var S = { api: '', token: '', rev: 0, deck: null, st: null, today: E.localToday(), sentLogTop: null, saving: false, dirty: false, failed: false, play: null, view: '' };
+  var S = { api: '', token: '', rev: 0, deck: null, st: null, today: E.localToday(), sentLogTop: null, saving: false, dirty: false, failed: false, play: null, view: '', histQ: [], hist: null };
   var $ = function (id) { return document.getElementById(id); };
   var app = $('app');
 
@@ -100,7 +100,7 @@
     b.setAttribute('aria-label', b.title);
   }
   $('sync').onclick = function () { if (S.failed) { S.dirty = true; pump(); } };
-  function persistLocal() { try { localStorage.setItem(K.unsaved, JSON.stringify({ rev: S.rev, state: S.st, at: Date.now() })); } catch (e) { /* bị chặn */ } }
+  function persistLocal() { try { localStorage.setItem(K.unsaved, JSON.stringify({ rev: S.rev, state: S.st, histQ: S.histQ, at: Date.now() })); } catch (e) { /* bị chặn */ } }
   function newLogs() {
     var L = S.st.log || [], n = S.sentLogTop == null ? L.length : L.indexOf(S.sentLogTop);
     if (n < 0) n = 0;
@@ -110,11 +110,12 @@
   function pump() {
     if (S.saving || !S.dirty) return;
     S.saving = true; S.dirty = false; setSync('busy');
-    var logs = newLogs(), top = (S.st.log || [])[0] || null;
-    api('save', { rev: S.rev, state: JSON.parse(JSON.stringify(S.st)), logs: logs }).then(function (r) {
+    var logs = newLogs(), top = (S.st.log || [])[0] || null, hist = S.histQ.slice(0, 10);
+    api('save', { rev: S.rev, state: JSON.parse(JSON.stringify(S.st)), logs: logs, hist: hist }).then(function (r) {
       S.saving = false;
       if (r.ok) {
         S.rev = r.rev; S.sentLogTop = top; S.failed = false;
+        S.histQ.splice(0, hist.length); if (S.histQ.length) S.dirty = true;
         if (S.dirty) { persistLocal(); pump(); return; }
         LS.del(K.unsaved); setSync('ok'); return;
       }
@@ -132,7 +133,7 @@
   window.addEventListener('beforeunload', function (ev) { if (S.saving || S.dirty) { ev.preventDefault(); ev.returnValue = ''; } });
 
   // ───────── khởi động ─────────
-  function showChrome(on) { $('btnSettings').hidden = !on; if (!on) $('sync').hidden = true; }
+  function showChrome(on) { $('btnSettings').hidden = !on; $('btnHistory').hidden = !on; if (!on) $('sync').hidden = true; }
   function boot() {
     S.api = LS.get(K.api) || CONF.api || '';
     S.token = LS.get(K.token) || '';
@@ -147,6 +148,7 @@
       S.deck = E.buildDeck(r.deck || [], r.stages || []);
       S.sentLogTop = r.state && r.state.log && r.state.log.length ? r.state.log[0] : null;
       var st = r.state, restored = false, un = LS.json(K.unsaved);
+      if (un && un.histQ && un.histQ.length) S.histQ = un.histQ; // lịch sử chưa gửi: giữ cả khi bản tiến độ đã cũ
       if (un && un.state) {
         if (un.rev === r.rev) { st = un.state; restored = true; }
         else { LS.del(K.unsaved); toast('warn', 'Bản chưa lưu trên máy này cũ hơn Sheet — đã dùng bản trên Sheet.'); }
@@ -158,7 +160,7 @@
       var before = S.st.lastSettled, ev = E.settle(S.st, S.today);
       renderHome(ev);
       if (restored) toast('info', 'Đã khôi phục tiến độ chưa kịp lưu lần trước.');
-      if (fresh || restored || ev.length || S.st.lastSettled !== before) save();
+      if (fresh || restored || ev.length || S.st.lastSettled !== before || S.histQ.length) save();
     }).catch(function (e) {
       if (isAuthErr(e.message)) { LS.del(K.token); renderLogin(e.message); return; }
       renderError(e.message);
@@ -315,12 +317,15 @@
       '<h3 id="bossT">' + (b.done ? 'Mùa 1 hoàn thành' : canBoss ? 'Boss chặng ' + st.stage + ' đã mở' : 'Boss chặng ' + st.stage) + '</h3>' +
       '<p class="muted">' + (b.done ? 'Không còn boss nào.' : canBoss ? b.total + ' câu (cần ≥ ' + Math.round(E.CFG.bossPass * 100) + '%) + bài viết tiếng Anh dùng ≥ ' + E.CFG.bossMinTerms + ' từ của chặng.' : locked ? 'Khoá tới ' + E.viDate(b.retryAfter) + ' sau trận thua. Ôn thẻ sai trong nhiệm vụ ngày.' : esc(b.reason)) + '</p>' +
       (canBoss ? '<button class="btn btn-danger" id="btnBoss" style="margin-top:12px">' + ic('swords', 'sm') + 'Vào trận</button>' : '') + '</div></div></section>';
-    h += pathHtml + '</div>';
+    h += pathHtml + '<section class="card hist-cta" aria-labelledby="hcT"><div class="card-h"><h2 id="hcT">Ôn lại phiên trước</h2></div>' +
+      '<p class="muted" style="margin:0 0 12px">Câu đã viết, nhận xét AI và thẻ hay sai — có chế độ tự kiểm tra.</p>' +
+      '<button class="btn btn-block" type="button" id="btnHist2">' + ic('history', 'sm') + 'Xem lịch sử học</button></section></div>';
 
     h += '</div></div>' + footer();
     app.innerHTML = h;
     $('btnQuest').onclick = startQuest;
     if ($('btnBoss')) $('btnBoss').onclick = startBoss;
+    $('btnHist2').onclick = openHistory;
   }
 
   // ───────── phiên học ─────────
@@ -439,7 +444,9 @@
       '<div class="ring-txt"><div><b>' + score + '</b><small>/' + total + ' đúng</small></div></div></div>';
   }
   function finishQuest() {
-    var P = S.play, r = E.answerQuest(S.st, S.deck, S.today, P.inputs); save();
+    var P = S.play, r = E.answerQuest(S.st, S.deck, S.today, P.inputs);
+    queueHist({ kind: 'quest', day: S.today, stage: S.st.stage, score: r.score + '/' + r.total, items: r.results.map(function (x) { return [x.id, x.result, x.input || '']; }) });
+    save();
     S.play = null; S.view = 'result'; document.body.classList.remove('in-session');
     var c = countBy(r.results), ratio = r.score / (r.total || 1);
     var title = ratio >= 0.9 ? 'Xuất sắc!' : ratio >= 0.7 ? 'Làm tốt lắm!' : 'Đã xong — thẻ sai sẽ quay lại ngày mai';
@@ -528,10 +535,10 @@
     btn.disabled = true; btn.innerHTML = ic('refresh', 'sm') + 'Đang phân tích…';
     box.innerHTML = '<div class="ai-loading" role="status"><div class="skel" style="height:64px;border-radius:14px"></div><div class="skel" style="height:14px;width:70%;border-radius:7px"></div><div class="skel" style="height:14px;width:50%;border-radius:7px"></div>' +
       '<p class="muted" style="margin:0">' + ic('sparkles', 'sm') + ' AI đang đọc bài của anh — thường 3–10 giây.</p></div>';
-    api('review', req, 70000).then(function (r) {
+    api('review', Object.assign({ keep: true, day: S.today }, req), 70000).then(function (r) {
       btn.disabled = false; btn.innerHTML = ic('refresh', 'sm') + 'Phân tích lại';
       if (!r.ok) throw Object.assign(new Error(r.error || 'Lỗi AI'), { retriable: r.retriable });
-      box.innerHTML = reviewHtml(r.review, req.text, (r.model || '') + ' · ' + ((r.ms / 1000).toFixed(1)) + ' giây' + (r.left != null ? ' · còn ' + r.left + ' lượt hôm nay' : ''));
+      box.innerHTML = reviewHtml(r.review, req.text, (r.model || '') + ' · ' + ((r.ms / 1000).toFixed(1)) + ' giây' + (r.left != null ? ' · còn ' + r.left + ' lượt hôm nay' : '') + (r.saved ? ' · đã lưu vào Lịch sử' : ''));
       if (onOk) onOk(r.review);
     }).catch(function (e) {
       btn.disabled = false; btn.innerHTML = label;
@@ -576,7 +583,9 @@
     };
   }
   function finishBoss(essay) {
-    var P = S.play, r = E.answerBoss(S.st, S.deck, S.today, P.inputs, essay); save();
+    var P = S.play, r = E.answerBoss(S.st, S.deck, S.today, P.inputs, essay);
+    queueHist({ kind: 'boss-quiz', day: S.today, stage: P.q.stage, score: r.score + '/' + r.total, items: r.results.map(function (x) { return [x.id, x.result, x.input || '']; }) });
+    save();
     S.play = null; S.view = 'result';
     var h = '<div class="session view-enter" style="padding-bottom:48px"><div class="stack"><section class="card result-head">' + scoreRing(r.score, r.total, !r.win) +
       '<h1>' + (r.win ? 'Chiến thắng!' : 'Chưa hạ được boss') + '</h1>' +
@@ -597,6 +606,128 @@
       $('btnEssAi').onclick = go; go(); // tự phân tích ngay khi nộp bài
     }
   }
+
+  // ───────── lịch sử học: xem lại phiên trước để ôn tập ─────────
+  // Nguồn: tab History trên Sheet. Nhiệm vụ/boss → gửi kèm lệnh save (hàng đợi S.histQ, không mất khi mạng lỗi);
+  // câu thật/bài boss → server tự lưu ngay khi AI chấm xong (review keep:true).
+  var HK = { quest: ['target', 'Nhiệm vụ ngày'], 'boss-quiz': ['swords', 'Boss · trắc nghiệm'], sentence: ['pen', 'Câu thật'], boss: ['swords', 'Bài viết boss'] };
+  function queueHist(e) { S.histQ.push(e); }
+  function histCards(items) {
+    return (items || []).map(function (x) {
+      var c = S.deck.byId[x[0]]; if (!c) return null;
+      return { id: x[0], result: x[1], input: x[2], answer: c.terms[0], vi: c.vi, example: E.plainExample(c) };
+    }).filter(Boolean);
+  }
+  function openHistory() {
+    if (!S.st) return;
+    if (S.view === 'session' || S.view === 'essay') { toast('warn', 'Làm xong lượt đang dở rồi hẵng mở lịch sử.'); return; }
+    S.hist = { filter: S.hist ? S.hist.filter : 'all', items: [], offset: 0, more: false, total: null, quiz: S.hist ? S.hist.quiz : false };
+    renderHistory(); loadHistory(false);
+  }
+  function renderHistory() {
+    S.view = 'history'; document.body.classList.remove('in-session');
+    var H = S.hist, F = [['all', 'Tất cả', 'history'], ['ai', 'Câu viết & AI', 'sparkles'], ['wrong', 'Thẻ hay sai', 'refresh']];
+    app.innerHTML = '<div class="page hist view-enter">' +
+      '<button class="btn-text back" type="button" id="histBack">' + ic('arrow', 'sm flip') + 'Trang chính</button>' +
+      '<div class="hist-head"><div><h1>Lịch sử học</h1><p class="muted">Xem lại câu đã viết, nhận xét AI và thẻ hay sai để ôn tập.</p></div></div>' +
+      '<div class="hist-bar"><div class="seg" role="group" aria-label="Lọc lịch sử">' + F.map(function (f) {
+        return '<button type="button" data-hf="' + f[0] + '" aria-pressed="' + (H.filter === f[0]) + '">' + ic(f[2], 'sm') + f[1] + '</button>';
+      }).join('') + '</div>' +
+      '<label class="switch"><input type="checkbox" id="histQuiz"' + (H.quiz ? ' checked' : '') + (H.filter === 'wrong' ? ' disabled' : '') + '><span>Tự kiểm tra — che bản sửa</span></label></div>' +
+      '<div id="histBody" class="' + (H.quiz ? 'quiz' : '') + '"></div></div>' + footer();
+    window.scrollTo(0, 0);
+    $('histBack').onclick = function () { renderHome(); };
+    document.querySelectorAll('[data-hf]').forEach(function (b) {
+      b.onclick = function () { var f = b.getAttribute('data-hf'); if (f === H.filter) return; H.filter = f; H.items = []; H.offset = 0; H.total = null; renderHistory(); loadHistory(false); };
+    });
+    $('histQuiz').onchange = function () { H.quiz = this.checked; $('histBody').classList.toggle('quiz', H.quiz); $('histBody').querySelectorAll('.ai.peek').forEach(function (x) { x.classList.remove('peek'); }); };
+    drawHistory();
+  }
+  function loadHistory(more) {
+    var H = S.hist, f = H.filter;
+    if (!more) $('histBody').innerHTML = '<div class="stack" aria-busy="true"><div class="skel" style="height:72px"></div><div class="skel" style="height:72px"></div><div class="skel" style="height:72px"></div></div>';
+    var req = f === 'wrong' ? { kind: 'quest', limit: 100 } : { kind: f === 'ai' ? 'ai' : 'all', limit: 20, offset: H.offset };
+    var btn = $('histMore'); if (btn) { btn.disabled = true; btn.innerHTML = ic('refresh', 'sm') + 'Đang tải…'; }
+    api('history', req, 45000).then(function (r) {
+      if (!r.ok) throw new Error(r.error);
+      if (S.view !== 'history' || H.filter !== f) return;
+      H.items = H.items.concat(r.items); H.offset = H.items.length; H.more = f !== 'wrong' && r.more; H.total = r.total;
+      drawHistory();
+    }).catch(function (e) {
+      if (S.view !== 'history') return;
+      if (isAuthErr(e.message)) { LS.del(K.token); renderLogin(e.message); return; }
+      $('histBody').innerHTML = '<div class="alert warn">' + ic('alert', 'sm') + '<span><b>Chưa tải được lịch sử.</b> ' + esc(e.message) +
+        ' <button class="btn-text" type="button" id="histRetry" style="min-height:32px">Thử lại</button></span></div>';
+      $('histRetry').onclick = function () { H.items = []; H.offset = 0; loadHistory(false); };
+    });
+  }
+  function histEmpty(msg) {
+    return '<div class="card hist-empty">' + ic('history', 'lg') + '<p><b>' + msg + '</b></p><p class="muted">Lịch sử ghi từ bản v2.1 (04/12/2026): mỗi nhiệm vụ ngày, trận boss và mỗi lần AI chấm câu viết sẽ hiện ở đây.</p></div>';
+  }
+  function drawHistory() {
+    var H = S.hist, box = $('histBody'); if (!box) return;
+    if (H.filter === 'wrong') { box.innerHTML = drawWrong(H.items); return; }
+    if (!H.items.length) { if (H.offset || H.total === 0) box.innerHTML = histEmpty(H.filter === 'ai' ? 'Chưa có câu viết nào được AI chấm.' : 'Chưa có phiên nào được ghi.'); return; }
+    var days = [], by = {};
+    H.items.forEach(function (it) { if (!by[it.day]) { by[it.day] = []; days.push(it.day); } by[it.day].push(it); });
+    var firstAi = true, h = '';
+    days.forEach(function (d) {
+      h += '<section class="hist-day" aria-label="' + esc(dayLabel(d)) + '"><h2 class="hist-dh">' + ic('calendar', 'sm') + esc(dayLabel(d)) + '</h2><div class="hist-list">';
+      by[d].forEach(function (it) {
+        var ai = it.kind === 'sentence' || it.kind === 'boss', k = HK[it.kind] || ['history', it.kind], rv = it.data && it.data.review;
+        var open = ai && firstAi && rv; if (open) firstAi = false;
+        var sc = ai ? (rv ? rv.score : Number(it.score) || 0) : null, scCls = ai ? (sc >= 16 ? 'good' : sc >= 11 ? 'warn' : 'bad') : '';
+        var badge = ai ? '<span class="badge ' + scCls + '">' + sc + '/20</span>' : '<span class="badge">' + esc(it.score) + ' đúng</span>';
+        var sub = ai ? '<span class="hi-sub" lang="en">' + esc(it.text) + '</span>' : '<span class="hi-sub">' + esc(missLine(it)) + '</span>';
+        h += '<details class="card hist-item k-' + esc(it.kind) + '"' + (open ? ' open' : '') + '><summary><span class="hi-ic">' + ic(k[0], 'sm') + '</span>' +
+          '<span class="hi-main"><b>' + esc(k[1]) + '</b>' + sub + '</span>' + badge + '<span class="hi-chev">' + ic('chevron', 'sm') + '</span></summary><div class="hi-body">';
+        if (ai && rv) {
+          if (it.kind === 'boss' && it.data.prompt) h += '<div class="boss-prompt" lang="en">' + esc(it.data.prompt) + '</div>';
+          h += reviewHtml(rv, it.text, [it.data.model, it.time ? new Date(it.time).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : ''].filter(Boolean).join(' · '));
+        } else if (ai) h += '<div class="ai-orig" lang="en">' + esc(it.text) + '</div>';
+        else h += reviewList(histCards(it.data && it.data.items));
+        h += '</div></details>';
+      });
+      h += '</div></section>';
+    });
+    if (H.more) h += '<button class="btn btn-block" type="button" id="histMore">Xem thêm phiên cũ hơn</button>';
+    box.innerHTML = h;
+    box.querySelectorAll('.hist-item .ai').forEach(function (a) {
+      a.insertAdjacentHTML('afterbegin', '<button class="btn btn-sm ai-reveal" type="button">' + ic('bulb', 'sm') + 'Đã nhớ lại — hiện bản sửa</button>');
+    });
+    if ($('histMore')) $('histMore').onclick = function () { loadHistory(true); };
+  }
+  function missLine(it) {
+    var cs = histCards(it.data && it.data.items), miss = cs.filter(function (c) { return c.result !== 'right'; });
+    return miss.length ? 'Sai/gần đúng: ' + miss.map(function (c) { return c.answer; }).join(', ') : 'Không sai thẻ nào';
+  }
+  function drawWrong(items) {
+    var agg = {}, order = [];
+    items.forEach(function (it) { // mới nhất trước → lần đầu gặp = lần gần nhất
+      histCards(it.data && it.data.items).forEach(function (c) {
+        var a = agg[c.id];
+        if (!a) { a = agg[c.id] = { c: c, seen: 0, miss: 0, lastMissDay: null, lastInput: '' }; order.push(c.id); }
+        a.seen++;
+        if (c.result !== 'right') { a.miss++; if (!a.lastMissDay) { a.lastMissDay = it.day; a.lastInput = c.input; } }
+      });
+    });
+    var list = order.map(function (id) { return agg[id]; }).filter(function (a) { return a.miss > 0; })
+      .sort(function (a, b) { return b.miss - a.miss || (b.lastMissDay > a.lastMissDay ? 1 : -1); }).slice(0, 40);
+    if (!list.length) return histEmpty(items.length ? 'Chưa có thẻ nào sai trong ' + items.length + ' phiên gần nhất.' : 'Chưa có phiên nào được ghi.');
+    return '<section class="card"><div class="card-h"><h2>' + list.length + ' thẻ hay sai</h2><span class="aside">trong ' + items.length + ' phiên gần nhất</span></div><ul class="review">' +
+      list.map(function (a) {
+        var box = S.st.cards[a.c.id] ? S.st.cards[a.c.id].box : 0;
+        return '<li><span class="mk wrong">' + a.miss + '×</span><div style="min-width:0;flex:1"><b lang="en">' + esc(a.c.answer) + '</b> <span class="vi">— ' + esc(a.c.vi) + '</span>' +
+          '<small>Sai ' + a.miss + '/' + a.seen + ' lần · gần nhất ' + esc(E.viDate(a.lastMissDay)) + (a.lastInput ? ' · anh gõ: <s>' + esc(a.lastInput) + '</s>' : '') + ' · đang ở hộp ' + box + '/5</small>' +
+          '<small lang="en">' + esc(a.c.example) + '</small></div>' + sayBtn(a.c.answer) + '</li>';
+      }).join('') + '</ul><p class="muted" style="margin:12px 0 0;font-size:13.5px">Thẻ sai đã tự về hộp 1 và sẽ quay lại trong nhiệm vụ ngày — đọc to cụm từ + câu ví dụ trước khi làm nhiệm vụ.</p></section>';
+  }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('.ai-reveal'); if (!b) return;
+    var a = b.closest('.ai'); a.classList.toggle('peek');
+    b.innerHTML = a.classList.contains('peek') ? ic('x', 'sm') + 'Che lại' : ic('bulb', 'sm') + 'Đã nhớ lại — hiện bản sửa';
+  });
+  $('btnHistory').onclick = openHistory;
 
   // ───────── cài đặt ─────────
   var dlg = $('dlgSettings');

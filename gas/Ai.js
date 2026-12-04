@@ -157,7 +157,10 @@ function pvqReview_(req) {
     var g = pvqGemini_(pvqAiPrompt(r));
     var review = pvqAiParse(g.text, r);
     pvqAiLog_(day, 'ok ' + g.model + ' ' + g.ms + 'ms ' + r.kind + ' ' + review.score + '/20' + (g.trail ? ' · trước đó: ' + g.trail : ''));
-    return { ok: true, review: review, model: g.model, ms: g.ms, left: cap - n - 1 };
+    // keep:true (web) → lưu câu viết + nhận xét vào tab History để xem lại/ôn tập. CLI 'review' (kiểm AI) không gửi keep → không lưu.
+    var saved = req.keep ? pvqHistAppend_([{ kind: r.kind, day: /^\d{4}-\d{2}-\d{2}$/.test(String(req.day || '')) ? req.day : day, stage: req.stage,
+      score: review.score, text: text, review: review, words: r.words, prompt: r.prompt, model: g.model }]) : 0;
+    return { ok: true, review: review, model: g.model, ms: g.ms, left: cap - n - 1, saved: saved };
   } catch (e) {
     var m = String(e && e.message || e), code = (/^GEMINI_([A-Z]+)\|/.exec(m) || [])[1] || 'ERROR';
     pvqAiLog_(day, 'err ' + code + ' ' + m.slice(0, 200));

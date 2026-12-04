@@ -62,4 +62,40 @@ t('save thiếu state / action lạ / body hỏng → lỗi rõ, không sập', 
   assert.match(g.call({ action: 'xoa-het', token: TOKEN }).error, /không hợp lệ/);
   assert.equal(g.call('{hỏng').ok, false);
 });
+t('lịch sử: save kèm hist → ghi tab History (tự tạo nếu Sheet cũ chưa có); mục hỏng bị bỏ', () => {
+  g.sheets.delete('History'); // Sheet tạo trước bản 1.2
+  const rev = g.call({ action: 'load', token: TOKEN }).rev;
+  const st = g.call({ action: 'load', token: TOKEN }).state;
+  const r = g.call({ action: 'save', token: TOKEN, rev, state: st, hist: [
+    { kind: 'quest', day: '2026-12-03', stage: '1', score: '4/5', items: [['c1', 'right', 'x'], ['c2', 'wrong', 'abc'], ['c3', 'lạ', 1]] },
+    { kind: 'xoa', items: [] }, { kind: 'quest', items: [] }, null] });
+  assert.equal(r.ok, true); assert.equal(r.hist, 1);
+  const H = g.sheets.get('History'); assert.ok(H); assert.equal(H.getLastRow(), 2);
+  assert.deepEqual(JSON.parse(H.data[1][6]).items[2], ['c3', 'wrong', '1']);
+});
+t('lịch sử: review keep:true lưu câu + nhận xét AI; không keep (CLI kiểm AI) thì không lưu', () => {
+  const ai = { score: 15, summary: 'Ổn', issues: [{ original: 'pipeline', fix: 'the pipeline', type: 'grammar', why: 'thiếu mạo từ' }], improved: 'We reviewed the pipeline.', spoken: 'We went over the pipeline.' };
+  const g2 = createGas({ fetch: () => ({ code: 200, body: { candidates: [{ content: { parts: [{ text: JSON.stringify(ai) }] } }] } }) });
+  g2.call({ action: 'init', token: TOKEN }); g2.props.set('GEMINI_API_KEY', 'k');
+  const a = g2.call({ action: 'review', token: TOKEN, kind: 'sentence', text: 'We review pipeline today.', words: ['pipeline'], keep: true, day: '2026-12-04', stage: 'Chặng 1' });
+  assert.equal(a.ok, true); assert.equal(a.saved, 1);
+  assert.equal(g2.call({ action: 'review', token: TOKEN, kind: 'sentence', text: 'Không lưu câu này nhé.', words: [] }).saved, 0);
+  const h = g2.call({ action: 'history', token: TOKEN });
+  assert.equal(h.total, 1); assert.equal(h.items[0].kind, 'sentence'); assert.equal(h.items[0].day, '2026-12-04');
+  assert.equal(h.items[0].text, 'We review pipeline today.'); assert.equal(h.items[0].data.review.improved, 'We reviewed the pipeline.');
+  assert.equal(h.items[0].data.review.issues[0].fix, 'the pipeline');
+});
+t('lịch sử: đọc mới nhất trước, lọc ai/quest, phân trang', () => {
+  const st = g.call({ action: 'load', token: TOKEN });
+  const items = [['c1', 'right', '']];
+  const hist = Array.from({ length: 7 }, (_, i) => ({ kind: 'quest', day: '2026-12-0' + (i + 1), score: i + '/1', items }));
+  hist.push({ kind: 'sentence', day: '2026-12-09', text: 'Câu số một.', review: { score: 12 }, score: 12 });
+  assert.equal(g.call({ action: 'save', token: TOKEN, rev: st.rev, state: st.state, hist }).hist, 8);
+  const all = g.call({ action: 'history', token: TOKEN, limit: 3 });
+  assert.equal(all.total, 9); assert.equal(all.items.length, 3); assert.equal(all.more, true);
+  assert.equal(all.items[0].kind, 'sentence'); assert.equal(all.items[1].day, '2026-12-07');
+  const p2 = g.call({ action: 'history', token: TOKEN, limit: 3, offset: 3 }); assert.equal(p2.items[0].day, '2026-12-05');
+  assert.equal(g.call({ action: 'history', token: TOKEN, kind: 'ai' }).total, 1);
+  assert.equal(g.call({ action: 'history', token: TOKEN, kind: 'quest' }).total, 8);
+});
 console.log(`\n${pass} PASS`);
