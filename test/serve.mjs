@@ -1,5 +1,5 @@
 // serve.mjs — chạy giao diện docs/ trên máy với API Apps Script GIẢ LẬP (gas-sandbox) để test trình duyệt, không đụng Sheet thật.
-// node test/serve.mjs [--port 8787] [--preset new|mid|boss|backlog]   → mở http://localhost:8787  · mã khoá: test-token-123456
+// node test/serve.mjs [--port 8787] [--preset new|mid|boss|backlog|topicboss]   → mở http://localhost:8787  · mã khoá: test-token-123456
 // Khác bản thật đúng 2 chỗ: config.js trỏ /api, CSP thêm 'self' vào connect-src. Mọi luật/logic dùng nguyên gas/*.js + docs/engine.js.
 import http from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
@@ -53,6 +53,8 @@ if (PRESET !== 'new') { // dựng tiến độ mẫu bằng chính engine: chơi
       st.cards[c.id] = { box: 1 + (i % 3), due: E.addDays(today, -(i % 5)), seen: 3, right: 2, wrong: 1, last: E.addDays(today, -5) };
     });
   }
+  if (PRESET === 'topicboss') // v2.3: đủ điều kiện boss chuyên đề (34 thẻ chuyên đề hộp 3)
+    E.stageCards(deck, 0).slice(0, 34).forEach((c) => { st.cards[c.id] = { box: 3, due: E.addDays(today, 3), seen: 3, right: 3, wrong: 0, last: E.addDays(today, -1) }; });
   st.hp = 70;
   gas.call({ action: 'save', token: TOKEN, rev: 0, state: st });
   console.log(`preset ${PRESET}: ${Object.keys(st.cards).length} thẻ, ${st.xp} XP, chuỗi ${st.streak}`);

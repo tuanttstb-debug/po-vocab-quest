@@ -2,7 +2,7 @@
 // cli.mjs v2 — PO Banking Vocab Quest trên terminal / Claude Code (/eng). Tiến độ đọc/ghi qua API Apps Script (Google Sheet).
 // Lõi: docs/engine.js · luật: RULES.md · cấu hình: .pvq-secret.json { "api": "https://script.google.com/macros/s/…/exec", "token": "…" } (gitignore)
 // Lệnh: status | quest | answer <đ1> … | cau "<câu>" [--xp N] | noi --xp N | boss | boss-answer --essay "<bài>" <đ1> … |
-//       nghi <YYYY-MM-DD> [<YYYY-MM-DD>] | play | log | check
+//       boss --topic (boss chuyên đề Model Defense, RULES §5b) | nghi <YYYY-MM-DD> [<YYYY-MM-DD>] | play | log | check
 //       history [--ai | --sai] [--n 10] (xem lại phiên trước: câu viết + nhận xét AI · thẻ hay sai)
 //       init (đặt mã khoá lần đầu) | seed [--force] (nạp seed/ lên tab Deck + Stages) | seed-add (chỉ thêm thẻ id mới, giữ Deck đang có) | ping
 // Đáp án/câu có dấu nháy → --file <tệp> (mỗi dòng 1 đáp án) · --essay-file <tệp>. Thử nghiệm: PVQ_API=http://localhost:8787/api (server test/serve.mjs).
@@ -22,7 +22,7 @@ let args = process.argv.slice(2);
 const opt = (name) => { const i = args.indexOf(name); if (i < 0) return null; const v = args[i + 1]; args.splice(i, 2); return v; };
 const flag = (name) => { const i = args.indexOf(name); if (i < 0) return false; args.splice(i, 1); return true; };
 const today = E.localToday();
-const fileArg = opt('--file'), essayFile = opt('--essay-file'), xpArg = opt('--xp'), nArg = opt('--n'), force = flag('--force');
+const fileArg = opt('--file'), essayFile = opt('--essay-file'), xpArg = opt('--xp'), nArg = opt('--n'), force = flag('--force'), topicFlag = flag('--topic');
 const cmd = args.shift() || 'status';
 if (fileArg) args = readFileSync(fileArg, 'utf8').replace(/\r/g, '').replace(/\n$/, '').split('\n');
 if (essayFile) { const t = readFileSync(essayFile, 'utf8'); if (cmd === 'cau') args = [t]; else args.push('--essay', t); }
@@ -156,8 +156,9 @@ ${v.summary}`);
     case 'noi': { await open(); const r = E.bonus(st, today, 'speak', +(xpArg || 0)); if (r.ok) await save(); console.log(r.ok ? `🎙 +${r.xp} XP bài nói` : r.msg); break; }
     case 'boss': {
       await open();
-      const q = E.startBoss(st, deck, today); await save();
-      console.log(`👹 BOSS CHẶNG ${q.stage} — ${q.items.length} câu, cần ≥ ${Math.ceil(q.items.length * E.CFG.bossPass)} đúng + bài viết dùng ≥ ${E.CFG.bossMinTerms} từ của chặng`);
+      const q = topicFlag ? E.startTopicBoss(st, deck, today) : E.startBoss(st, deck, today); await save();
+      console.log(q.topic ? `👹 BOSS CHUYÊN ĐỀ — ${E.TOPIC_BOSS.name} · ${q.items.length} câu, cần ≥ ${Math.ceil(q.items.length * E.CFG.bossPass)} đúng + bài viết dùng ≥ ${E.CFG.bossMinTerms} thuật ngữ chuyên đề`
+        : `👹 BOSS CHẶNG ${q.stage} — ${q.items.length} câu, cần ≥ ${Math.ceil(q.items.length * E.CFG.bossPass)} đúng + bài viết dùng ≥ ${E.CFG.bossMinTerms} từ của chặng`);
       q.items.forEach((it, i) => console.log(`${i + 1}. ${promptLine(it)}`));
       console.log(`\n✍ Bài viết boss: ${q.prompt}`); break;
     }
@@ -167,7 +168,7 @@ ${v.summary}`);
       const stg = st.pending && st.pending.stage, r = E.answerBoss(st, deck, today, args, essay); histQ.push(histOf('boss-quiz', r, stg)); await save();
       printResults(r);
       console.log(`\nTrắc nghiệm ${r.score}/${r.total} (cần ${r.needScore}) ${r.quizOk ? '✅' : '❌'} · Bài viết dùng ${r.used.length} từ (cần ${r.needTerms}) ${r.essayOk ? '✅' : '❌'}: ${r.used.join(', ')}`);
-      console.log(r.win ? r.rewards.join('\n') : `💀 Thua — đánh lại từ ${E.viDate(r.retryAfter)}. Ôn thẻ sai trong nhiệm vụ ngày.`);
+      console.log(r.win ? r.rewards.join('\n') : `💀 Thua${r.topic ? ' boss chuyên đề' : ''} — đánh lại từ ${E.viDate(r.retryAfter)}. Ôn thẻ sai trong nhiệm vụ ngày.`);
       printStatus(); break;
     }
     case 'nghi': await open(); E.addPause(st, today, args[0], args[1] || args[0]); await save(); console.log(`🏖 Đã đặt nghỉ ${args[0]} → ${args[1] || args[0]} (không mất HP, không tính chuỗi).`); break;

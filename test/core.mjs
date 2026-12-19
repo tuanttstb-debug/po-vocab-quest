@@ -128,4 +128,38 @@ t('kho Sheet: stage 0 hợp lệ, stage chữ báo lỗi', () => {
   const d = E.buildDeck([['X1', '0', 'auc', 'AUC', 'An [[AUC]] of 0.7', ''], ['X2', 'a', 'odds', 'odds', 'the [[odds]]', '']], [['1', 'C1', '', '', '', '', '']]);
   assert.equal(d.errors.length, 1); assert.ok(/X2|stage/.test(d.errors[0]) || /Dòng 3/.test(d.errors[0]));
 });
+// ───────── v2.3: boss chuyên đề (RULES §5b) ─────────
+const ESSAY_TOPIC = 'First I agree the target definition and the observation window, then pick an explanatory variable set with information value. ' +
+  'I start with logistic regression, check the AUC with out-of-time validation, set the cut-off with the cost of each false positive, and track the population stability index after go-live.';
+const topicReady = (n = 30, box = 3) => {
+  const st = E.newState('2026-12-01'); st.lastSettled = '2026-12-20';
+  E.stageCards(deck, 0).slice(0, n).forEach((c) => { st.cards[c.id] = { box, due: '2026-12-30', seen: 3, right: 3, wrong: 0, last: '2026-12-20' }; });
+  return st;
+};
+t('boss chuyên đề: khóa khi < 30 thẻ hoặc < 70% hộp 3+; mở khi đủ', () => {
+  assert.equal(E.topicBossStatus(topicReady(29), deck).ready, false);
+  assert.ok(/30 thẻ chuyên đề/.test(E.topicBossStatus(topicReady(29), deck).reason));
+  assert.equal(E.topicBossStatus(topicReady(30, 2), deck).ready, false);
+  assert.equal(E.topicBossStatus(topicReady(30), deck).ready, true);
+  assert.throws(() => E.startTopicBoss(topicReady(10), deck, '2026-12-21'));
+});
+t('boss chuyên đề: chỉ hỏi thẻ đã học; thắng → +100 XP +1 khiên, KHÔNG đổi chặng/máu; thắng lại không cộng', () => {
+  const st = topicReady(34); st.hp = 60; const d = '2026-12-21';
+  const q = E.startTopicBoss(st, deck, d);
+  assert.equal(q.topic, true); assert.equal(q.items.length, 30); assert.ok(q.items.every((it) => st.cards[it.id] && deck.byId[it.id].stage === 0));
+  const r = E.answerBoss(st, deck, d, q.items.map(answerOf), ESSAY_TOPIC);
+  assert.ok(r.used.length >= 6, r.used.join(',')); assert.ok(r.win);
+  assert.equal(st.stage, 1); assert.equal(st.hp, 60); assert.equal(st.shields, 1);
+  assert.ok(st.cleared.some((c) => c.stage === 0)); assert.equal(E.bossStatus(st, deck).total, 30);
+  const xp = st.xp, q2 = E.startTopicBoss(st, deck, d), r2 = E.answerBoss(st, deck, d, q2.items.map(answerOf), ESSAY_TOPIC);
+  assert.ok(r2.win); assert.equal(st.xp - xp, 30 * 10, 'thắng lại chỉ XP từng thẻ'); assert.equal(st.cleared.filter((c) => c.stage === 0).length, 1);
+});
+t('boss chuyên đề: thua → khóa riêng 2 ngày, boss chặng không bị khóa', () => {
+  const st = topicReady(30), d = '2026-12-21', q = E.startTopicBoss(st, deck, d);
+  const r = E.answerBoss(st, deck, d, q.items.map(() => 'zzz'), 'short');
+  assert.equal(r.win, false); assert.equal(st.boss.topicRetryAfter, '2026-12-23'); assert.equal(st.boss.retryAfter, null);
+  Object.values(st.cards).forEach((c) => { c.box = 3; }); // giả sử anh đã ôn lại đủ
+  assert.throws(() => E.startTopicBoss(st, deck, '2026-12-22'), /khóa tới 23\/12/);
+  assert.ok(E.startTopicBoss(st, deck, '2026-12-23').topic);
+});
 console.log(`\n${pass} PASS`);

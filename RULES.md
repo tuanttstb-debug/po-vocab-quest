@@ -11,7 +11,7 @@
 | Hết thẻ tới hạn + hết thẻ mới | luyện thêm 5 thẻ hộp thấp nhất (vẫn tính giữ chuỗi) |
 | **Tồn thẻ** (từ v2.2) | thẻ tới hạn > 20 → nhiệm vụ ngày chỉ 2 thẻ mới của chặng + 1 thẻ chuyên đề (gỡ tồn trước, học mới sau) |
 | **Ôn thêm** (từ v2.2) | đã xong nhiệm vụ hôm nay → nút "Ôn thêm": tối đa 10 thẻ **tới hạn** (quá hạn lâu + hộp thấp trước), **không thêm thẻ mới**, bấm lại bao nhiêu lượt cũng được. XP từng thẻ tính bình thường; không cộng thưởng ngày/chuỗi lần nữa. Hết thẻ tới hạn → luyện 5 thẻ hộp thấp nhất |
-| **Chuyên đề** (từ v2.2) | kho riêng `stage = 0` "Mô hình rủi ro & Cảnh báo sớm" (khái niệm + thuật ngữ EN cho phỏng vấn) — luôn mở, **2 thẻ mới/ngày** theo thứ tự kho (khớp lịch học M2→M6), ôn theo Leitner như thẻ thường, dùng được trong câu thật. Không có boss, không tính điều kiện mở boss chặng |
+| **Chuyên đề** (từ v2.2) | kho riêng `stage = 0` "Mô hình rủi ro & Cảnh báo sớm" (khái niệm + thuật ngữ EN cho phỏng vấn) — luôn mở, **2 thẻ mới/ngày** theo thứ tự kho (khớp lịch học M2→M6), ôn theo Leitner như thẻ thường, dùng được trong câu thật. Boss riêng "Model Defense" (§5b), không tính điều kiện mở boss chặng |
 | Dạng bài | 🆕 gõ lại (thẻ mới) · 🔁 nghĩa Việt → gõ cụm Anh (hộp 1–2 gợi ý đủ ký tự, hộp 3+ chỉ chữ đầu) · ✍ điền vào câu ví dụ (hộp 3+) |
 | Chấm | bỏ qua hoa/thường, mạo từ a/an/the, gạch nối · sai ≤1 ký tự (≤2 với cụm ≥10 ký tự) = **gần đúng** |
 | Câu thật | 1–2 câu về việc hôm nay dùng ≥ 2 từ của kho · 1 lần/ngày |
@@ -49,6 +49,13 @@ Cấp: Intern 0 · Analyst 150 · Associate PO 400 · Product Owner 800 · Senio
 - **Trận:** 30 câu trộn (nhớ lại / điền câu, chỉ gợi ý chữ đầu) — cần ≥ 80% (24/30) **và** bài viết tiếng Anh theo đề chặng (câu hỏi phỏng vấn/đối thoại của lộ trình) dùng ≥ 6 từ/cụm của chặng.
 - Nộp bài boss trên web → AI tự chấm rubric 4 trục (Nội dung · Cấu trúc · Ngôn ngữ · Sức thuyết phục, mỗi trục 1–5) + bản viết tốt hơn + bản để nói. Điểm AI chỉ để học, không đổi luật thắng/thua.
 - Trong `/eng`, em chấm thêm bài viết theo rubric 4 trục của `KHUNG_TUAN.md` và đưa bản nói sang hơn → anh đọc to 60–90s (bài nói +30 XP).
+
+### 5b. Boss chuyên đề (từ v2.3) — "Model Defense"
+- **Mở khi:** đã học ≥ 30 thẻ chuyên đề + ≥ 70% số thẻ đã học đạt hộp 3+ + không đang hồi sinh. Độc lập với boss chặng (không cần, không chặn).
+- **Trận:** tối đa 30 câu lấy từ thẻ chuyên đề **đã học** (trộn, chỉ gợi ý chữ đầu) — cần ≥ 80% **và** bài viết tiếng Anh theo đề bảo vệ mô hình (bên dưới) dùng ≥ 6 thuật ngữ chuyên đề.
+- **Đề:** *Walk me through how you would build, validate and monitor an early warning model for corporate credit. Cover the target definition, data and features, model choice, how you set the alert threshold, and how you keep the model honest after go-live. (200–250 words)*
+- **Thắng:** +100 XP · +1 khiên · huy hiệu "Model Defense" (không đổi chặng, không hồi máu). **Thua:** khóa boss chuyên đề 2 ngày. Thắng rồi vẫn đánh lại được để luyện (không cộng thưởng lần 2).
+- AI chấm bài viết theo rubric 4 trục như boss chặng. Dùng làm bài tập trước buổi bảo vệ `/hoc` 30/01.
 
 ## 6. Chặng ↔ lộ trình
 Bảng 8 chặng + đề boss ở tab Stages (hạt giống `seed/stages.json`). Ngày đích chặng là nhịp gợi ý; qua chặng bằng thắng boss.

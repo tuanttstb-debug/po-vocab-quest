@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   document.documentElement.classList.remove('no-js');
-  var E = window.PVQ, CONF = window.PVQ_CONFIG || {}, VER = 'v2.2';
+  var E = window.PVQ, CONF = window.PVQ_CONFIG || {}, VER = 'v2.3';
   var K = { token: 'pvq-token', api: 'pvq-api', theme: 'pvq-theme', unsaved: 'pvq-unsaved' };
   var S = { api: '', token: '', rev: 0, deck: null, st: null, today: E.localToday(), sentLogTop: null, saving: false, dirty: false, failed: false, play: null, view: '', histQ: [], hist: null };
   var $ = function (id) { return document.getElementById(id); };
@@ -303,7 +303,7 @@
     }
 
     // Bản đồ
-    var cleared = st.cleared.map(function (c) { return c.stage; });
+    var cleared = st.cleared.filter(function (c) { return c.stage > 0; }).map(function (c) { return c.stage; }); // stage 0 = boss chuyên đề, không tính bản đồ
     h += '<div class="side">';
     var pathHtml = '<section class="card" aria-labelledby="mapT"><div class="card-h"><h2 id="mapT">Bản đồ mùa</h2><span class="aside">' + cleared.length + '/' + deck.stages.length + ' chặng</span></div><ol class="path" style="list-style:none;margin:0;padding:0">' +
       deck.stages.map(function (g) {
@@ -322,7 +322,8 @@
     if (tp.total) h += '<section class="card" aria-labelledby="tpT"><div class="card-h"><h2 id="tpT">' + esc(tp.name) + '</h2><span class="aside">' + tp.seen + '/' + tp.total + '</span></div>' +
       '<p class="muted" style="margin:0 0 10px">Khái niệm + thuật ngữ tiếng Anh dùng khi phỏng vấn. ' + E.CFG.topicNewPerDay + ' thẻ mới mỗi ngày, xen trong nhiệm vụ, theo lịch học.</p>' +
       '<div class="prog"><div class="prog-h"><span>Đã học</span><b>' + tp.seen + '/' + tp.total + '</b></div><div class="bar"><i style="width:' + pct(tp.seen, tp.total) + '%"></i></div></div>' +
-      '<div class="prog strong"><div class="prog-h"><span>Thuộc (hộp 3+)</span><b>' + tp.strong + '/' + tp.total + '</b></div><div class="bar"><i style="width:' + pct(tp.strong, tp.total) + '%"></i></div></div></section>';
+      '<div class="prog strong"><div class="prog-h"><span>Thuộc (hộp 3+)</span><b>' + tp.strong + '/' + tp.total + '</b></div><div class="bar"><i style="width:' + pct(tp.strong, tp.total) + '%"></i></div></div>' +
+      topicBossHtml(s.topicBoss) + '</section>';
     h += pathHtml + '<section class="card hist-cta" aria-labelledby="hcT"><div class="card-h"><h2 id="hcT">Ôn lại phiên trước</h2></div>' +
       '<p class="muted" style="margin:0 0 12px">Câu đã viết, nhận xét AI và thẻ hay sai — có chế độ tự kiểm tra.</p>' +
       '<button class="btn btn-block" type="button" id="btnHist2">' + ic('history', 'sm') + 'Xem lịch sử học</button></section></div>';
@@ -331,6 +332,7 @@
     app.innerHTML = h;
     $('btnQuest').onclick = startQuest;
     if ($('btnBoss')) $('btnBoss').onclick = startBoss;
+    if ($('btnTopicBoss')) $('btnTopicBoss').onclick = startTopicBoss;
     $('btnHist2').onclick = openHistory;
   }
 
@@ -347,6 +349,23 @@
       S.play = { mode: 'boss', q: q, i: 0, inputs: [], results: [], graded: null, before: snap() };
       renderSession();
     } catch (e) { toast('bad', esc(e.message)); }
+  }
+  function startTopicBoss() {
+    try {
+      var q = E.startTopicBoss(S.st, S.deck, S.today); save();
+      S.play = { mode: 'boss', q: q, i: 0, inputs: [], results: [], graded: null, before: snap() };
+      renderSession();
+    } catch (e) { toast('bad', esc(e.message)); }
+  }
+  // Khối boss chuyên đề trong thẻ Chuyên đề ở trang chính (RULES §5b)
+  function topicBossHtml(tb) {
+    if (!tb || !tb.total) return '';
+    var locked = tb.retryAfter && S.today < tb.retryAfter, can = tb.ready && !locked;
+    var line = tb.won && !can ? 'Đã hạ — vẫn có thể đánh lại để luyện khi đủ điều kiện.' : can ? 'Tối đa ' + E.TOPIC_BOSS.maxItems + ' câu từ thẻ đã học (cần ≥ ' + Math.round(E.CFG.bossPass * 100) + '%) + bài bảo vệ mô hình bằng tiếng Anh dùng ≥ ' + E.CFG.bossMinTerms + ' thuật ngữ.'
+      : locked ? 'Khoá tới ' + E.viDate(tb.retryAfter) + ' sau trận thua.' : tb.reason;
+    return '<div class="boss ' + (can ? '' : 'locked') + '" style="margin-top:14px"><span class="boss-ic">' + ic(tb.won ? 'crown' : can ? 'swords' : 'lock') + '</span><div style="flex:1;min-width:0">' +
+      '<h3 id="tbT">Boss chuyên đề · ' + esc(tb.name) + (tb.won ? ' ✓' : '') + '</h3><p class="muted">' + esc(line) + '</p>' +
+      (can ? '<button class="btn btn-danger" id="btnTopicBoss" style="margin-top:12px">' + ic('swords', 'sm') + (tb.won ? 'Đánh lại' : 'Vào trận') + '</button>' : '') + '</div></div>';
   }
   function snap() { return { xp: S.st.xp, hp: S.st.hp, streak: S.st.streak, shields: S.st.shields }; }
   function exampleHtml(card) { return esc(card.example).replace(/\[\[(.+?)\]\]/g, '<mark>$1</mark>'); }
@@ -570,24 +589,24 @@
   // ───────── boss: bài viết + kết quả ─────────
   function renderEssay() {
     var P = S.play; S.view = 'essay'; document.body.classList.remove('in-session');
-    var pool = E.stageCards(S.deck, P.q.stage), need = E.CFG.bossMinTerms;
+    var pool = E.stageCards(S.deck, P.q.stage), need = E.CFG.bossMinTerms, scope = P.q.topic ? 'thuật ngữ chuyên đề' : 'từ của chặng';
     app.innerHTML = '<div class="session boss-mode view-enter" style="padding-bottom:48px"><div class="s-top"><span class="kind">' + ic('swords', 'sm') + 'Boss · đòn cuối</span><span class="s-count" style="margin-left:auto">' + P.q.items.length + '/' + P.q.items.length + '</span></div>' +
-      '<section class="card"><h2 style="margin:0 0 8px;font-size:18px">Bài viết boss</h2><div class="boss-prompt" lang="en">' + esc(P.q.prompt) + '</div>' +
-      '<p class="muted" style="margin:0 0 12px">Viết tiếng Anh, dùng ít nhất <b>' + need + '</b> từ/cụm của chặng ' + P.q.stage + '. Nộp xong, AI chấm theo rubric 4 trục và đề xuất bản viết tốt hơn.</p>' + privacyNote() + '' +
+      '<section class="card"><h2 style="margin:0 0 8px;font-size:18px">' + (P.q.topic ? 'Bài bảo vệ mô hình · ' + esc(E.TOPIC_BOSS.name) : 'Bài viết boss') + '</h2><div class="boss-prompt" lang="en">' + esc(P.q.prompt) + '</div>' +
+      '<p class="muted" style="margin:0 0 12px">Viết tiếng Anh, dùng ít nhất <b>' + need + '</b> ' + (P.q.topic ? 'thuật ngữ chuyên đề (target definition, AUC, cut-off, PSI…)' : 'từ/cụm của chặng ' + P.q.stage) + '. Nộp xong, AI chấm theo rubric 4 trục và đề xuất bản viết tốt hơn.</p>' + privacyNote() + '' +
       '<label class="sr-only" for="essay">Bài viết boss</label><textarea class="write" id="essay" lang="en" spellcheck="true" style="min-height:220px"></textarea>' +
-      '<div class="row" style="justify-content:space-between;margin-top:10px"><span class="counter" id="essCnt">Đã dùng <b>0/' + need + '</b> từ của chặng</span></div>' +
+      '<div class="row" style="justify-content:space-between;margin-top:10px"><span class="counter" id="essCnt">Đã dùng <b>0/' + need + '</b> ' + scope + '</span></div>' +
       '<div class="terms" id="essTerms"></div>' +
       '<button class="btn btn-danger btn-block" id="btnEssay" type="button">' + ic('swords', 'sm') + 'Nộp bài — tung đòn cuối</button></section></div>';
     window.scrollTo(0, 0); $('essay').focus();
     var used = [];
     $('essay').oninput = function () {
       used = E.termsUsed(S.deck, this.value, pool);
-      $('essCnt').innerHTML = 'Đã dùng <b>' + used.length + '/' + need + '</b> từ của chặng';
+      $('essCnt').innerHTML = 'Đã dùng <b>' + used.length + '/' + need + '</b> ' + scope;
       $('essTerms').innerHTML = used.map(function (w) { return '<span class="term on" lang="en">' + ic('check', 'sm') + esc(w) + '</span>'; }).join('');
     };
     $('btnEssay').onclick = function () {
       var go = used.length >= need ? Promise.resolve(true)
-        : confirmBox('Bài viết chưa đủ từ', 'Bài mới dùng ' + used.length + '/' + need + ' từ của chặng — nộp lúc này chắc chắn thua phần bài viết. Vẫn nộp?', 'Vẫn nộp', { danger: true });
+        : confirmBox('Bài viết chưa đủ từ', 'Bài mới dùng ' + used.length + '/' + need + ' ' + scope + ' — nộp lúc này chắc chắn thua phần bài viết. Vẫn nộp?', 'Vẫn nộp', { danger: true });
       go.then(function (ok) { if (ok) finishBoss($('essay').value); });
     };
   }
@@ -598,7 +617,7 @@
     S.play = null; S.view = 'result';
     var h = '<div class="session view-enter" style="padding-bottom:48px"><div class="stack"><section class="card result-head">' + scoreRing(r.score, r.total, !r.win) +
       '<h1>' + (r.win ? 'Chiến thắng!' : 'Chưa hạ được boss') + '</h1>' +
-      '<p class="muted" style="margin:0">' + (r.win ? 'Chặng mới đã mở.' : 'Đánh lại từ ' + E.viDate(r.retryAfter) + '. Thẻ sai sẽ quay lại trong nhiệm vụ ngày.') + '</p>' +
+      '<p class="muted" style="margin:0">' + (r.win ? (r.topic ? 'Anh đã bảo vệ được mô hình bằng tiếng Anh — dùng bài AI sửa bên dưới để tập nói trước buổi bảo vệ 30/01.' : 'Chặng mới đã mở.') : 'Đánh lại từ ' + E.viDate(r.retryAfter) + '. Thẻ sai sẽ quay lại trong nhiệm vụ ngày.') + '</p>' +
       '<div class="gains">' + (r.win ? gainsHtml(P.before, r.rewards) : '') + '</div></section>' +
       '<section class="card"><div class="stack" style="gap:8px">' +
       '<div class="alert ' + (r.quizOk ? 'good' : 'bad') + '">' + ic(r.quizOk ? 'check' : 'x', 'sm') + '<span><b>Trắc nghiệm ' + r.score + '/' + r.total + '</b> (cần ' + r.needScore + ')</span></div>' +
@@ -611,7 +630,7 @@
     $('btnHome').onclick = function () { renderHome(); };
     if ($('btnEssAi')) {
       var info = E.stageInfo(S.deck, P.q.stage);
-      var go = function () { runReview($('essAi'), $('btnEssAi'), { kind: 'boss', text: essay.trim(), words: E.stageCards(S.deck, P.q.stage).map(function (c) { return c.terms[0]; }), prompt: P.q.prompt, stage: info && info.name }); };
+      var go = function () { runReview($('essAi'), $('btnEssAi'), { kind: 'boss', text: essay.trim(), words: E.stageCards(S.deck, P.q.stage).map(function (c) { return c.terms[0]; }), prompt: P.q.prompt, stage: P.q.topic ? E.TOPIC_NAME + ' · ' + E.TOPIC_BOSS.name : info && info.name }); };
       $('btnEssAi').onclick = go; go(); // tự phân tích ngay khi nộp bài
     }
   }

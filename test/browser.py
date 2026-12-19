@@ -197,6 +197,7 @@ with sync_playwright() as p:
         ok('Đang tồn 52 thẻ' in pg.inner_text('.alerts'), f'[{tag}] cảnh báo tồn 52 thẻ')
         ok('1 chuyên đề' in pg.inner_text('.hero-meta') and '2 từ mới' in pg.inner_text('.hero-meta'), f'[{tag}] tồn → 2 từ mới + 1 chuyên đề')
         ok('Chuyên đề' in pg.inner_text('#tpT'), f'[{tag}] thẻ Chuyên đề trên trang chính')
+        ok('Cần học 30 thẻ chuyên đề' in pg.inner_text('#tbT + p') and pg.query_selector('#btnTopicBoss') is None, f'[{tag}] boss chuyên đề khoá, nêu điều kiện')
         ok(no_hscroll(pg), f'[{tag}] không tràn ngang (home tồn thẻ)')
         if tag == 'd':
             ctx.close(); continue
@@ -236,6 +237,43 @@ with sync_playwright() as p:
         ok('Ôn thêm' in pg.inner_text('#btnQuest'), 'trang chính sau khi xong: nút Ôn thêm')
         pg.screenshot(path=os.path.join(OUT, '33-m-home-again.png'), full_page=True)
         ctx.close()
+
+    # ── 5. v2.3 Boss chuyên đề Model Defense (preset topicboss, cổng 8791) — mobile 375 ──
+    ESSAY = ('First I agree the target definition and the observation window, then pick explanatory variables by information value. '
+             'I start with logistic regression, check the AUC with out-of-time validation, set the cut-off from the cost of each false positive, '
+             'and track the population stability index after go-live.')
+    ctx = br.new_context(bypass_csp=True, viewport={'width': 375, 'height': 860})
+    pg = ctx.new_page(); watch(pg, 'topicboss')
+    login(pg, 'http://localhost:8791')
+    ok(pg.query_selector('#btnTopicBoss') is not None and 'Model Defense' in pg.inner_text('#tbT'), 'boss chuyên đề mở: nút Vào trận')
+    ok('0/8' in pg.inner_text('#mapT + .aside'), 'bản đồ mùa không đếm boss chuyên đề')
+    pg.locator('#btnTopicBoss').scroll_into_view_if_needed(); pg.screenshot(path=os.path.join(OUT, '40-m-topicboss-home.png'), full_page=True)
+    pg.click('#btnTopicBoss')
+    n = 0
+    while True:
+        pg.wait_for_selector('#ans')
+        if n == 0: ok('Boss' in pg.inner_text('.kind'), 'trận chuyên đề: nhãn Boss')
+        pg.fill('#ans', 'not sure'); pg.keyboard.press('Enter')
+        pg.wait_for_selector('.dock.right, .dock.near, .dock.wrong')
+        label = pg.inner_text('#btnCheck'); pg.keyboard.press('Enter'); n += 1
+        if label == 'Sang bài viết': break
+    ok(n == 30, f'boss chuyên đề 30 câu từ thẻ đã học (thực {n})')
+    pg.wait_for_selector('#essay')
+    ok('Model Defense' in pg.inner_text('.session h2'), 'màn bài viết: tiêu đề Bài bảo vệ mô hình')
+    ok('early warning model' in pg.inner_text('.boss-prompt'), 'đề bảo vệ mô hình cảnh báo sớm')
+    pg.fill('#essay', ESSAY); pg.dispatch_event('#essay', 'input')
+    ok('thuật ngữ chuyên đề' in pg.inner_text('#essCnt') and len(pg.query_selector_all('#essTerms .term')) >= 6, 'đếm ≥ 6 thuật ngữ chuyên đề')
+    pg.screenshot(path=os.path.join(OUT, '41-m-topicboss-essay.png'), full_page=True)
+    ok(no_hscroll(pg), 'mobile không tràn ngang (bài bảo vệ)')
+    pg.click('#btnEssay'); pg.wait_for_selector('.result-head')
+    ok('Chưa hạ' in pg.inner_text('.result-head h1'), 'trắc nghiệm sai hết → thua dù bài viết đủ từ')
+    pg.wait_for_selector('#essAi .ai', timeout=15000)
+    ok(pg.query_selector('#essAi .rubric') is not None, 'AI chấm bài bảo vệ theo rubric 4 trục')
+    pg.screenshot(path=os.path.join(OUT, '42-m-topicboss-result.png'), full_page=True)
+    pg.wait_for_selector('.sync.ok', timeout=10000)
+    pg.click('#btnHome'); pg.wait_for_selector('#btnQuest')
+    ok('Khoá tới' in pg.inner_text('#tbT + p') and pg.query_selector('#btnTopicBoss') is None, 'thua → boss chuyên đề khoá 2 ngày')
+    ctx.close()
     br.close()
 
 fails = [n for c, n in checks if not c]

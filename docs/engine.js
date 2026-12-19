@@ -18,7 +18,9 @@
     pauseMaxDays: 14,
     xp: { right: 10, near: 5, wrong: -2, quest: 20, sentence: 20, sentenceAuto: 10, speak: 30, boss: 100 }
   };
-  var TOPIC_NAME = 'Chuyên đề · Mô hình rủi ro & Cảnh báo sớm'; // kho stage 0 — luôn mở, không boss
+  var TOPIC_NAME = 'Chuyên đề · Mô hình rủi ro & Cảnh báo sớm'; // kho stage 0 — luôn mở
+  var TOPIC_BOSS = { name: 'Model Defense', minSeen: 30, readyShare: 0.7, maxItems: 30,
+    prompt: 'Walk me through how you would build, validate and monitor an early warning model for corporate credit. Cover the target definition, data and features, model choice, how you set the alert threshold, and how you keep the model honest after go-live. (200–250 words)' };
   var LEVELS = [
     { xp: 0, t: 'Intern' }, { xp: 150, t: 'Analyst' }, { xp: 400, t: 'Associate PO' },
     { xp: 800, t: 'Product Owner' }, { xp: 1300, t: 'Senior PO' }, { xp: 2000, t: 'Lead PO' },
@@ -278,6 +280,29 @@
     else r.ready = true;
     return r;
   }
+  // Boss chuyên đề (RULES §5b): độc lập với chặng, khóa riêng st.boss.topicRetryAfter, ghi cleared với stage 0.
+  function topicBossStatus(st, deck) {
+    var seen = stageCards(deck, 0).filter(function (c) { return st.cards[c.id]; });
+    var strong = seen.filter(function (c) { return st.cards[c.id].box >= CFG.bossReadyBox; }).length;
+    var need = Math.ceil(seen.length * TOPIC_BOSS.readyShare), won = st.cleared.some(function (c) { return c.stage === 0; });
+    var r = { ready: false, seen: seen.length, minSeen: TOPIC_BOSS.minSeen, total: stageCards(deck, 0).length, strong: strong, need: need,
+      won: won, retryAfter: (st.boss && st.boss.topicRetryAfter) || null, name: TOPIC_BOSS.name };
+    if (!r.total) r.reason = 'Chưa có kho chuyên đề.';
+    else if (st.revive > 0) r.reason = 'Đang hồi sinh — xong nhiệm vụ hồi sinh mới được đánh boss.';
+    else if (seen.length < TOPIC_BOSS.minSeen) r.reason = 'Cần học ' + TOPIC_BOSS.minSeen + ' thẻ chuyên đề (đang ' + seen.length + ').';
+    else if (strong < need) r.reason = 'Cần ' + need + ' thẻ chuyên đề đạt hộp ' + CFG.bossReadyBox + '+ (đang ' + strong + ').';
+    else r.ready = true;
+    return r;
+  }
+  function startTopicBoss(st, deck, today) {
+    settle(st, today);
+    var b = topicBossStatus(st, deck);
+    if (!b.ready) throw new Error('Chưa mở boss chuyên đề: ' + b.reason);
+    if (b.retryAfter && today < b.retryAfter) throw new Error('Boss chuyên đề khóa tới ' + viDate(b.retryAfter) + ' (thua lần trước).');
+    var cs = seededShuffle(stageCards(deck, 0).filter(function (c) { return st.cards[c.id]; }), 'topic' + today).slice(0, TOPIC_BOSS.maxItems);
+    st.pending = { mode: 'boss', topic: true, day: today, stage: 0, items: cs.map(function (c) { return makeItem(c, st.cards[c.id], 'boss'); }), prompt: TOPIC_BOSS.prompt };
+    return st.pending;
+  }
   function startBoss(st, deck, today) {
     settle(st, today);
     var b = bossStatus(st, deck);
@@ -296,6 +321,25 @@
     var used = termsUsed(deck, essay || '', stageCards(deck, q.stage));
     var quizOk = score / total >= CFG.bossPass, essayOk = used.length >= CFG.bossMinTerms, win = quizOk && essayOk;
     var info = stageInfo(deck, q.stage), rewards = [];
+    if (q.topic) { // boss chuyên đề: không đổi chặng, không hồi máu
+      st.boss = st.boss || { retryAfter: null };
+      var first = !st.cleared.some(function (c) { return c.stage === 0; });
+      if (win) {
+        st.boss.topicRetryAfter = null;
+        if (first) {
+          st.cleared.push({ stage: 0, day: today, score: score + '/' + total, terms: used.length });
+          addXp(st, CFG.xp.boss); if (st.shields < CFG.shieldMax) st.shields++;
+          rewards.push('🏆 Hạ boss chuyên đề — ' + TOPIC_BOSS.name + ' · +' + CFG.xp.boss + ' XP · +1 khiên');
+        } else rewards.push('🏆 Thắng lại ' + TOPIC_BOSS.name + ' (luyện tập — không cộng thưởng lần 2)');
+        logEv(st, today, 'THẮNG boss chuyên đề (' + score + '/' + total + ', ' + used.length + ' thuật ngữ)');
+      } else {
+        st.boss.topicRetryAfter = addDays(today, CFG.bossRetryDays);
+        logEv(st, today, 'Thua boss chuyên đề (' + score + '/' + total + ', ' + used.length + ' thuật ngữ) — đánh lại từ ' + viDate(st.boss.topicRetryAfter));
+      }
+      st.pending = null; st.updatedAt = today;
+      return { topic: true, results: results, score: score, total: total, quizOk: quizOk, used: used, essayOk: essayOk, win: win, rewards: rewards,
+        retryAfter: win ? null : st.boss.topicRetryAfter, needScore: Math.ceil(total * CFG.bossPass), needTerms: CFG.bossMinTerms };
+    }
     if (win) {
       st.cleared.push({ stage: q.stage, day: today, score: score + '/' + total, terms: used.length });
       st.stage = q.stage + 1; addXp(st, CFG.xp.boss); st.hp = CFG.hpMax;
@@ -333,10 +377,10 @@
       seen: tc.filter(function (c) { return st.cards[c.id]; }).length, strong: tc.filter(function (c) { return st.cards[c.id] && st.cards[c.id].box >= 3; }).length };
     return { topic: topic, backlog: dueToday > CFG.backlogAt, level: lv, hp: st.hp, streak: st.streak, bestStreak: st.bestStreak, shields: st.shields, revive: st.revive,
       stage: st.stage, stageInfo: info, pace: pace, seen: cards.length, mastered: mastered, total: deck.cards.length,
-      dueToday: dueToday, doneToday: st.doneDays.indexOf(today) >= 0, boss: bossStatus(st, deck), cleared: st.cleared };
+      dueToday: dueToday, doneToday: st.doneDays.indexOf(today) >= 0, boss: bossStatus(st, deck), topicBoss: topicBossStatus(st, deck), cleared: st.cleared };
   }
 
-  return { CFG: CFG, LEVELS: LEVELS, TOPIC_NAME: TOPIC_NAME, questPlan: questPlan, parseDeck: parseDeck, buildDeck: buildDeck, tsvToRows: tsvToRows, stagesToRows: stagesToRows, STAGE_COLS: STAGE_COLS, stageCards: stageCards, stageInfo: stageInfo, norm: norm, grade: grade,
+  return { CFG: CFG, LEVELS: LEVELS, TOPIC_NAME: TOPIC_NAME, TOPIC_BOSS: TOPIC_BOSS, questPlan: questPlan, topicBossStatus: topicBossStatus, startTopicBoss: startTopicBoss, parseDeck: parseDeck, buildDeck: buildDeck, tsvToRows: tsvToRows, stagesToRows: stagesToRows, STAGE_COLS: STAGE_COLS, stageCards: stageCards, stageInfo: stageInfo, norm: norm, grade: grade,
     gradeItem: gradeItem, newState: newState, level: level, settle: settle, buildQuest: buildQuest, answerQuest: answerQuest,
     termsUsed: termsUsed, bonus: bonus, bossStatus: bossStatus, startBoss: startBoss, answerBoss: answerBoss, addPause: addPause,
     summary: summary, addDays: addDays, diffDays: diffDays, localToday: localToday, viDate: viDate, plainExample: plainExample };
