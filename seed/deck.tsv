@@ -248,3 +248,54 @@ S8-27	8	deal-breaker	điều kiện tiên quyết (thiếu là hủy)	Data resid
 S8-28	8	memorandum of understanding|mou	biên bản ghi nhớ (MoU)	We signed a [[memorandum of understanding]] with the fintech partner.	
 S8-29	8	leverage	tận dụng (làm đòn bẩy)	I'd [[leverage]] my lending background to speed up discovery.
 S8-30	8	in a nutshell	tóm gọn lại	[[In a nutshell]], I build products that remove manual work.
+# ── Chuyên đề (stage 0) · Mô hình rủi ro & Cảnh báo sớm — 50 thẻ theo lịch học M2→M6, 2 thẻ mới/ngày
+T-01	0	early warning signal|early warning indicator	tín hiệu cảnh báo sớm — dấu hiệu KH có thể suy giảm khả năng trả nợ, phát hiện trước khi quá hạn	Our strongest [[early warning signal]] was a sharp drop in sales proceeds.	Cả hệ thống gọi là early warning system (EWS); từng dấu hiệu là signal/indicator.
+T-02	0	evergreening|loan evergreening	đảo nợ — giải ngân khoản mới để trả khoản cũ, che giấu khó khăn thật của KH	Repeated rollovers right before maturity can be a sign of [[evergreening]].	Trung tính hơn: debt rollover. Evergreening mang nghĩa tiêu cực.
+T-03	0	cash flow deterioration	suy giảm dòng tiền — tiền vào tài khoản giảm dần so với cùng kỳ	The model flags [[cash flow deterioration]] about three months before default.	Đi với: early signs of cash flow deterioration.
+T-04	0	sales proceeds	tiền bán hàng về — tiền khách của KH trả về tài khoản tại ngân hàng	If [[sales proceeds]] are not routed through our bank, we lose visibility.	route sales proceeds through an account = cho tiền bán hàng chảy qua tài khoản.
+T-05	0	watchlist	danh sách theo dõi đặc biệt — KH cần rà soát thường xuyên hơn	Customers above the threshold go onto the [[watchlist]] for monthly review.	put a customer on the watchlist / remove from the watchlist.
+T-06	0	red flag	dấu hiệu bất thường cần chú ý ngay	Large cash withdrawals right after disbursement are a [[red flag]].	raise a red flag = gióng cờ đỏ cảnh báo.
+T-07	0	dependent variable|target variable	biến phụ thuộc — đại lượng mô hình cần dự báo	In this regression the [[dependent variable]] is next quarter's sales.	Còn gọi target / outcome.
+T-08	0	explanatory variable|independent variable|predictor	biến giải thích — biến đầu vào dùng để dự báo	Average balance turned out to be a strong [[explanatory variable]].	Trong ML hay gọi feature.
+T-09	0	coefficient	hệ số — mức biến phụ thuộc thay đổi khi biến giải thích tăng 1 đơn vị	A negative [[coefficient]] means sales fall as the ratio rises.	Đọc: co-ef-FI-cient. Luôn kiểm dấu hệ số có hợp logic nghiệp vụ không.
+T-10	0	r squared	R² — tỷ lệ biến động mà mô hình giải thích được (0 đến 1)	An [[R squared]] of 0.4 is acceptable for behavioural data.	Viết R-squared. R² thấp chưa chắc mô hình vô dụng.
+T-11	0	residual	phần dư — chênh lệch giữa giá trị thực tế và giá trị dự báo	Large [[residuals]] pointed us to customers with unusual behaviour.	Số nhiều residuals; phân tích phần dư = residual analysis.
+T-12	0	multicollinearity	đa cộng tuyến — các biến giải thích trùng thông tin nhau, làm hệ số kém ổn định	We dropped two ratios because of [[multicollinearity]].	Đọc: multi-co-lin-e-AR-i-ty.
+T-13	0	logistic regression	hồi quy logistic — mô hình xác suất cho bài toán có/không (xấu/tốt)	We started with [[logistic regression]] because it is easy to explain.	Mô hình chuẩn của scorecard ngân hàng.
+T-14	0	probability of default	xác suất vỡ nợ (PD) — khả năng KH thành nợ xấu trong một khoảng thời gian	The model outputs a [[probability of default]] for each customer.	Viết tắt PD; khung chuẩn thường 12 tháng.
+T-15	0	odds	tỷ lệ cược = p / (1 − p), cơ sở của hồi quy logistic	Each step up in the indicator doubles the [[odds]] of default.	odds ratio = tỷ số hai tỷ lệ cược.
+T-16	0	binary outcome	kết quả nhị phân — chỉ có hai trạng thái (có/không)	Default within six months is a [[binary outcome]].	
+T-17	0	binning|coarse classing	chia nhóm (bin) giá trị của một biến	Good [[binning]] must make business sense, not just statistical sense.	fine classing → coarse classing: chia nhỏ rồi gộp.
+T-18	0	weight of evidence	WoE — mức một nhóm giá trị nghiêng về tốt hay xấu (log tỷ lệ tốt/xấu)	[[Weight of evidence]] turns each bin into a comparable risk value.	Viết tắt WoE.
+T-19	0	information value	IV — sức dự báo tổng của một biến (cộng từ WoE các nhóm)	Variables with [[information value]] below 0.02 were excluded.	IV < 0,02 yếu · 0,1–0,3 trung bình · > 0,3 mạnh (nghi rò rỉ nếu quá cao).
+T-20	0	feature selection	chọn biến — giữ biến mạnh, hợp logic, không trùng nhau	Our [[feature selection]] combined IV with expert judgement.	
+T-21	0	monotonic	đơn điệu — rủi ro tăng (hoặc giảm) đều theo giá trị biến	We expect a [[monotonic]] relationship between the score and risk.	Bin không đơn điệu → khó giải thích, thường phải gộp lại.
+T-22	0	target definition	định nghĩa nhãn — quy ước thế nào là KH 'xấu'	We aligned the [[target definition]] with the 90-days-past-due rule.	Câu hỏi phỏng vấn kinh điển: How did you define bad?
+T-23	0	observation window	cửa sổ quan sát — giai đoạn lấy dữ liệu đầu vào trước thời điểm dự báo	We used a twelve-month [[observation window]].	
+T-24	0	performance window|outcome window	cửa sổ kết quả — giai đoạn theo dõi sau thời điểm dự báo để xem KH có xấu không	The [[performance window]] is six months after the snapshot date.	snapshot date = ngày chốt dữ liệu.
+T-25	0	discriminatory power	khả năng phân biệt — mức mô hình tách được KH tốt và xấu	The new model has stronger [[discriminatory power]] than any single indicator.	
+T-26	0	auc|area under the curve	AUC — diện tích dưới đường ROC (0,5 = đoán bừa, 1 = hoàn hảo)	An [[AUC]] of 0.78 is solid for an early warning model.	Đọc từng chữ: A-U-C.
+T-27	0	gini coefficient|gini	hệ số Gini = 2 × AUC − 1, chỉ số phân biệt bên rủi ro hay báo cáo	Risk teams usually report the [[Gini coefficient]] rather than AUC.	
+T-28	0	ks statistic|kolmogorov smirnov	KS — khoảng tách lớn nhất giữa phân phối điểm của nhóm tốt và nhóm xấu	The [[KS statistic]] peaks around score band four.	
+T-29	0	out of time validation	kiểm định ngoài thời gian — thử mô hình trên giai đoạn sau giai đoạn xây dựng	[[Out-of-time validation]] showed the model still works on recent data.	Khác out-of-sample (cùng thời kỳ, khác mẫu).
+T-30	0	overfitting	quá khớp — mô hình học thuộc mẫu, kém trên dữ liệu mới	A perfect fit on training data is a warning sign of [[overfitting]].	Ngược lại: underfitting.
+T-31	0	data leakage	rò rỉ thông tin — dùng dữ liệu không có tại thời điểm dự báo	Using information recorded after default is classic [[data leakage]].	Dấu hiệu: AUC cao bất thường.
+T-32	0	cut off|cutoff	ngưỡng cắt — điểm số mà từ đó KH bị cảnh báo / từ chối	We set the [[cut-off]] where the cost of a missed default equals the review cost.	set / move the cut-off.
+T-33	0	false positive|false alarm	báo nhầm — cảnh báo một KH thực ra tốt	Too many [[false positives]] will make relationship managers ignore the alerts.	alert fatigue = nhờn cảnh báo.
+T-34	0	false negative|missed default	bỏ sót — KH xấu nhưng không bị cảnh báo	A [[false negative]] costs far more than a false alarm.	
+T-35	0	confusion matrix	ma trận nhầm lẫn — bảng 2×2 đúng/sai của cảnh báo	We walked the committee through the [[confusion matrix]].	
+T-36	0	calibration	hiệu chỉnh — xác suất dự báo khớp với tỷ lệ xấu thực tế	Good ranking does not guarantee good [[calibration]].	Mô hình xếp hạng tốt vẫn có thể ước PD sai mức.
+T-37	0	decision tree	cây quyết định — chia KH theo chuỗi câu hỏi có/không	A shallow [[decision tree]] is easy to turn into business rules.	
+T-38	0	random forest	rừng ngẫu nhiên — trung bình nhiều cây trên mẫu khác nhau	The [[random forest]] improved AUC by only two points.	
+T-39	0	gradient boosting	boosting gradient — cây sau sửa lỗi cây trước (XGBoost, LightGBM)	[[Gradient boosting]] often wins on accuracy but is harder to explain.	
+T-40	0	feature importance	độ quan trọng của biến trong mô hình	[[Feature importance]] confirmed that cash-flow indicators matter most.	
+T-41	0	explainability|model explainability	khả năng giải thích — nói được vì sao mô hình ra kết quả	[[Explainability]] is non-negotiable when a banker has to act on an alert.	SHAP values = cách giải thích phổ biến cho từng KH.
+T-42	0	reason code	mã lý do — các lý do chính khiến một KH bị cảnh báo	Each alert comes with the top three [[reason codes]].	
+T-43	0	population stability index	PSI — đo phân phối điểm hiện tại lệch bao nhiêu so với lúc xây mô hình	A [[population stability index]] above 0.25 triggers a model review.	PSI < 0,1 ổn · 0,1–0,25 theo dõi · > 0,25 rà lại.
+T-44	0	model drift	mô hình trôi — hiệu năng giảm dần do dữ liệu, hành vi thay đổi	We monitor [[model drift]] every quarter.	
+T-45	0	backtesting	kiểm định hồi cứu — so dự báo trước đây với kết quả thực tế	[[Backtesting]] showed that alerts preceded most defaults.	
+T-46	0	vintage analysis	phân tích theo lứa — so các nhóm khoản vay giải ngân cùng kỳ	[[Vintage analysis]] tells us whether newer loans behave worse.	
+T-47	0	champion challenger	mô hình đương nhiệm và mô hình thách thức chạy song song để so sánh	We ran a [[champion-challenger]] test for three months.	
+T-48	0	override	ghi đè — chuyên gia quyết khác kết quả mô hình	Every [[override]] must be logged with a reason.	Theo dõi override rate để kiểm soát.
+T-49	0	model risk management	quản trị rủi ro mô hình — kiểm định độc lập, phê duyệt, theo dõi	[[Model risk management]] requires independent validation before go-live.	Viết tắt MRM.
+T-50	0	human in the loop	con người trong vòng quyết định — mô hình đề xuất, người quyết	We keep a [[human in the loop]] for every high-risk alert.	

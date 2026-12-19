@@ -16,8 +16,14 @@ node test/core.mjs          # lõi game
 node test/gas.mjs           # API trên Sheet giả lập
 node test/serve.mjs                       # web + API giả lập ở http://localhost:8787 (mã test-token-123456)
 node test/serve.mjs --port 8788 --preset boss
-python -I -X utf8 test/browser.py         # Playwright + Chrome: 375/768/1366, sáng/tối, nhiệm vụ, boss
+node test/serve.mjs --port 8789 --preset mid --ai fail
+node test/serve.mjs --port 8790 --preset backlog    # v2.2: tồn 52 thẻ, Ôn thêm, chuyên đề
+python -I -X utf8 test/browser.py         # Playwright + Chrome: 375/768/1366, sáng/tối, nhiệm vụ, boss, tồn thẻ (khởi động lại server trước mỗi lần chạy)
 ```
+
+## Thêm thẻ vào kho đang chạy
+Thêm dòng vào `seed/deck.tsv` (id mới) → `node test/core.mjs` → `node cli.mjs seed-add`: chỉ thêm id chưa có, giữ nguyên Deck/phần thưởng/tiến độ trên Sheet, sao lưu Deck cũ vào `.backup/` (gitignore).
+`stage = 0` = **chuyên đề** (luôn mở, 2 thẻ mới/ngày, không boss) — hiện là "Mô hình rủi ro & Cảnh báo sớm" (T-01…T-50).
 
 ## Cài lần đầu
 1. `clasp create --type sheets --rootDir gas` → `clasp push` → `clasp deploy` → dán link `/exec` vào `docs/config.js`.

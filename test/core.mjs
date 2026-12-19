@@ -13,9 +13,9 @@ let pass = 0; const t = (name, fn) => { fn(); pass++; console.log('PASS', name);
 const answerOf = (it) => { const c = deck.byId[it.id]; return it.type === 'cloze' ? c.cloze : c.terms[0]; };
 const playDay = (st, day, ok = true) => { const { quest } = E.buildQuest(st, deck, day); return E.answerQuest(st, deck, day, quest.items.map((it) => ok ? answerOf(it) : 'zzz')); };
 
-t('kho từ: 240 thẻ, 8 chặng × 30, 0 lỗi, không trùng term', () => {
+t('kho từ: 240 thẻ chặng (8 × 30) + 50 thẻ chuyên đề, 0 lỗi, không trùng term', () => {
   assert.equal(deck.errors.length, 0, deck.errors.join('\n'));
-  assert.equal(deck.cards.length, 240);
+  assert.equal(deck.cards.length, 290); assert.equal(E.stageCards(deck, 0).length, 50);
   for (let s = 1; s <= 8; s++) assert.equal(E.stageCards(deck, s).length, 30, 'chặng ' + s);
   const seen = new Set(); deck.cards.forEach((c) => { const k = E.norm(c.terms[0]); assert.ok(!seen.has(k), 'trùng ' + k); seen.add(k); });
 });
@@ -27,11 +27,12 @@ t('chấm: đúng / gần đúng / sai, bỏ qua mạo từ + hoa thường + g�
   assert.equal(E.grade('applicant', ['beneficiary']), 'wrong');
   assert.equal(E.grade('', ['x']), 'wrong');
 });
-t('ngày 1: 5 thẻ mới, đúng hết → hộp 1, +XP, chuỗi 1', () => {
+t('ngày 1: 5 thẻ mới chặng + 2 chuyên đề, đúng hết → hộp 1, +XP, chuỗi 1', () => {
   const st = E.newState('2026-12-03');
   const r = playDay(st, '2026-12-03');
-  assert.equal(r.total, 5); assert.equal(r.score, 5);
-  assert.equal(st.xp, 5 * 10 + 20); assert.equal(st.streak, 1);
+  assert.equal(r.total, 7); assert.equal(r.score, 7);
+  assert.ok(st.cards['T-01'] && st.cards['T-02'] && !st.cards['T-03'], 'chuyên đề theo thứ tự kho');
+  assert.equal(st.xp, 7 * 10 + 20); assert.equal(st.streak, 1);
   Object.values(st.cards).forEach((c) => { assert.equal(c.box, 1); assert.equal(c.due, '2026-12-04'); });
 });
 t('bỏ 2 ngày thường → −20 HP, chuỗi 0; Chủ nhật không phạt', () => {
@@ -55,7 +56,7 @@ t('HP về 0 → hồi sinh 2 nhiệm vụ gấp đôi, xong về 50 HP', () => 
 });
 t('sai → về hộp 1, mai ôn lại, −2 XP', () => {
   const st = E.newState('2026-12-03'); st.xp = 100; const r = playDay(st, '2026-12-03', false);
-  assert.equal(r.score, 0); assert.equal(st.xp, 100 - 10 + 20); // 5 × −2 + 20 hoàn thành (XP không âm)
+  assert.equal(r.score, 0); assert.equal(st.xp, 100 - 14 + 20); // 7 × −2 + 20 hoàn thành (XP không âm)
   Object.values(st.cards).forEach((c) => { assert.equal(c.box, 1); assert.equal(c.wrong, 1); });
 });
 t('mô phỏng đủ chặng 1 → boss mở → thắng → sang chặng 2', () => {
@@ -85,5 +86,46 @@ t('thưởng câu thật chỉ 1 lần/ngày; nghỉ phép không phạt', () =>
   E.addPause(st, '2026-12-04', '2026-12-04', '2026-12-10');
   E.settle(st, '2026-12-11'); assert.equal(st.hp, 100);
   assert.throws(() => E.addPause(st, '2026-12-11', '2026-12-01', '2026-12-02'));
+});
+// ───────── v2.2: ôn thêm · tồn thẻ · chuyên đề ─────────
+const backlogState = (day, n) => { // n thẻ chặng 1 + 2 đã học, tới hạn hôm nay, hộp/ngày khác nhau
+  const st = E.newState(E.addDays(day, -40)); st.stage = 2; st.lastSettled = E.addDays(day, -1); st.doneDays = [E.addDays(day, -1)];
+  deck.cards.filter((c) => c.stage === 1 || c.stage === 2).slice(0, n).forEach((c, i) => {
+    st.cards[c.id] = { box: 1 + (i % 3), due: E.addDays(day, -(i % 5)), seen: 2, right: 1, wrong: 1, last: E.addDays(day, -5) };
+  });
+  return st;
+};
+t('ôn thêm: đã xong ngày → lượt sau chỉ thẻ tới hạn, không thẻ mới, không cộng thưởng ngày', () => {
+  const st = E.newState('2026-12-03'); let d = '2026-12-03';
+  for (let i = 0; i < 6; i++) { if (new Date(d).getUTCDay() !== 0) playDay(st, d); d = E.addDays(d, 1); }
+  while (new Date(d).getUTCDay() === 0) d = E.addDays(d, 1);
+  playDay(st, d); const streak = st.streak, seen = Object.keys(st.cards).length;
+  const p = E.questPlan(st, deck, d);
+  assert.equal(p.again, true); assert.equal(p.fresh.length + p.topic.length, 0);
+  const xp0 = st.xp, r = playDay(st, d);
+  assert.equal(r.firstToday, false); assert.equal(st.streak, streak);
+  assert.equal(Object.keys(st.cards).length, seen, 'không học thêm thẻ mới');
+  assert.equal(st.xp - xp0, r.total * 10, 'chỉ XP từng thẻ');
+});
+t('tồn 52 thẻ: lượt đầu 10 ôn + 2 mới + 1 chuyên đề; ôn thêm 5 lượt → hết tồn', () => {
+  const day = '2026-12-21', st = backlogState(day, 52);
+  const p = E.questPlan(st, deck, day);
+  assert.equal(p.dueTotal, 52); assert.equal(p.backlog, true);
+  assert.equal(p.due.length, 10); assert.equal(p.fresh.length, 2); assert.equal(p.topic.length, 1);
+  assert.ok(p.due.every((c, i, a) => i === 0 || st.cards[a[i - 1].id].box <= st.cards[c.id].box), 'hộp thấp trước');
+  playDay(st, day);
+  let rounds = 0; while (E.questPlan(st, deck, day).dueTotal > 0 && rounds < 10) { playDay(st, day); rounds++; }
+  assert.equal(E.questPlan(st, deck, day).dueTotal, 0); assert.ok(rounds <= 5, 'rounds ' + rounds);
+  assert.equal(E.summary(st, deck, day).backlog, false);
+});
+t('chuyên đề: không chặn/không tính boss chặng; summary đếm riêng', () => {
+  const st = E.newState('2026-12-03'); playDay(st, '2026-12-03');
+  const s = E.summary(st, deck, '2026-12-03');
+  assert.equal(s.topic.total, 50); assert.equal(s.topic.seen, 2); assert.equal(s.boss.total, 30);
+  assert.equal(E.bossStatus(st, deck).seen, 5);
+});
+t('kho Sheet: stage 0 hợp lệ, stage chữ báo lỗi', () => {
+  const d = E.buildDeck([['X1', '0', 'auc', 'AUC', 'An [[AUC]] of 0.7', ''], ['X2', 'a', 'odds', 'odds', 'the [[odds]]', '']], [['1', 'C1', '', '', '', '', '']]);
+  assert.equal(d.errors.length, 1); assert.ok(/X2|stage/.test(d.errors[0]) || /Dòng 3/.test(d.errors[0]));
 });
 console.log(`\n${pass} PASS`);

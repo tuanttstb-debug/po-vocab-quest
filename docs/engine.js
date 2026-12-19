@@ -9,6 +9,7 @@
 
   var CFG = {
     newPerDay: 5, reviewCap: 10, reviveReviewCap: 20, reviveNew: 3, extraPractice: 5,
+    backlogAt: 20, backlogNew: 2, topicNewPerDay: 2, topicNewSlow: 1, // v2.2: tồn thẻ · chuyên đề (stage 0)
     hpMax: 100, missPenalty: 10, questHeal: 5, reviveDays: 2, reviveHp: 50,
     restDays: [0],            // 0 = Chủ nhật: nghỉ không bị phạt
     shieldEvery: 7, shieldMax: 2,
@@ -17,6 +18,7 @@
     pauseMaxDays: 14,
     xp: { right: 10, near: 5, wrong: -2, quest: 20, sentence: 20, sentenceAuto: 10, speak: 30, boss: 100 }
   };
+  var TOPIC_NAME = 'Chuyên đề · Mô hình rủi ro & Cảnh báo sớm'; // kho stage 0 — luôn mở, không boss
   var LEVELS = [
     { xp: 0, t: 'Intern' }, { xp: 150, t: 'Analyst' }, { xp: 400, t: 'Associate PO' },
     { xp: 800, t: 'Product Owner' }, { xp: 1300, t: 'Senior PO' }, { xp: 2000, t: 'Lead PO' },
@@ -61,7 +63,7 @@
       var card = { id: c[0].trim(), stage: +c[1], terms: c[2].split('|').map(function (x) { return x.trim(); }).filter(Boolean),
         vi: c[3].trim(), example: c[4].trim(), note: (c[5] || '').trim(), cloze: m ? m[1] : null };
       if (!card.id || ids[card.id]) errors.push('Dòng ' + (i + 1) + ': id trống hoặc trùng "' + card.id + '"');
-      if (!card.stage) errors.push('Dòng ' + (i + 1) + ': stage không hợp lệ');
+      if (!/^\d+$/.test(c[1].trim())) errors.push('Dòng ' + (i + 1) + ': stage không hợp lệ (0 = chuyên đề, 1..n = chặng)');
       if (!card.cloze) errors.push('Dòng ' + (i + 1) + ' (' + card.id + '): ví dụ thiếu [[...]]');
       if (!card.terms.length) errors.push('Dòng ' + (i + 1) + ': term trống');
       ids[card.id] = 1; cards.push(card);
@@ -175,15 +177,26 @@
     for (var j = a.length - 1; j > 0; j--) { s = (s * 1103515245 + 12345) >>> 0; var k = s % (j + 1); var t = a[j]; a[j] = a[k]; a[k] = t; }
     return a;
   }
+  // Kế hoạch lượt (thuần, không đổi state) — dùng chung cho buildQuest và màn chính.
+  // Lượt đầu trong ngày: ôn tới hạn + thẻ mới chặng + thẻ chuyên đề. Đã xong ngày → "Ôn thêm": chỉ thẻ tới hạn.
+  function questPlan(st, deck, today) {
+    var reviving = st.revive > 0, again = st.doneDays.indexOf(today) >= 0;
+    var dueAll = deck.cards.filter(function (c) { var s = st.cards[c.id]; return s && s.due <= today && c.stage <= st.stage; })
+      .sort(function (a, b) { var x = st.cards[a.id], y = st.cards[b.id]; return x.box - y.box || (x.due < y.due ? -1 : x.due > y.due ? 1 : 0); });
+    var backlog = dueAll.length > CFG.backlogAt;
+    var due = dueAll.slice(0, reviving ? CFG.reviveReviewCap : CFG.reviewCap), fresh = [], topic = [];
+    if (!again) {
+      fresh = st.stage <= deck.stages.length ? stageCards(deck, st.stage).filter(function (c) { return !st.cards[c.id]; })
+        .slice(0, reviving ? CFG.reviveNew : backlog ? CFG.backlogNew : CFG.newPerDay) : [];
+      topic = stageCards(deck, 0).filter(function (c) { return !st.cards[c.id]; })
+        .slice(0, reviving || backlog ? CFG.topicNewSlow : CFG.topicNewPerDay);
+    }
+    return { again: again, backlog: backlog, dueTotal: dueAll.length, due: due, fresh: fresh, topic: topic };
+  }
   function buildQuest(st, deck, today) {
     var events = settle(st, today);
     if (st.pending && st.pending.day === today && st.pending.mode === 'daily') return { quest: st.pending, events: events };
-    var reviving = st.revive > 0;
-    var due = deck.cards.filter(function (c) { var s = st.cards[c.id]; return s && s.due <= today && c.stage <= st.stage; })
-      .sort(function (a, b) { var x = st.cards[a.id], y = st.cards[b.id]; return x.box - y.box || (x.due < y.due ? -1 : x.due > y.due ? 1 : 0); })
-      .slice(0, reviving ? CFG.reviveReviewCap : CFG.reviewCap);
-    var fresh = st.stage <= deck.stages.length ? stageCards(deck, st.stage).filter(function (c) { return !st.cards[c.id]; })
-      .slice(0, reviving ? CFG.reviveNew : CFG.newPerDay) : [];
+    var plan = questPlan(st, deck, today), due = plan.due, fresh = plan.fresh.concat(plan.topic);
     var picked = due.concat(fresh), extra = false;
     if (!picked.length) { // hết thẻ tới hạn + hết thẻ mới → luyện thêm thẻ hộp thấp nhất (vẫn giữ chuỗi)
       extra = true;
@@ -195,7 +208,7 @@
     var items = picked.map(function (c) { return makeItem(c, st.cards[c.id], 'daily'); });
     var pool = (fresh.length ? fresh : picked);
     var words = pool.slice(0, 2).map(function (c) { return c.terms[0]; });
-    st.pending = { mode: 'daily', day: today, items: items, words: words, extra: extra };
+    st.pending = { mode: 'daily', day: today, items: items, words: words, extra: extra, again: plan.again };
     return { quest: st.pending, events: events };
   }
   function applyCard(st, id, result, today) {
@@ -316,12 +329,14 @@
     var info = stageInfo(deck, st.stage), pace = null;
     if (info) { var late = diffDays(info.end, today); pace = late > 0 ? 'chậm ' + late + ' ngày so với nhịp' : 'đúng nhịp (đích ' + viDate(info.end) + ')'; }
     var dueToday = deck.cards.filter(function (c) { var s = st.cards[c.id]; return s && s.due <= today && c.stage <= st.stage; }).length;
-    return { level: lv, hp: st.hp, streak: st.streak, bestStreak: st.bestStreak, shields: st.shields, revive: st.revive,
+    var tc = stageCards(deck, 0), topic = { name: TOPIC_NAME, total: tc.length,
+      seen: tc.filter(function (c) { return st.cards[c.id]; }).length, strong: tc.filter(function (c) { return st.cards[c.id] && st.cards[c.id].box >= 3; }).length };
+    return { topic: topic, backlog: dueToday > CFG.backlogAt, level: lv, hp: st.hp, streak: st.streak, bestStreak: st.bestStreak, shields: st.shields, revive: st.revive,
       stage: st.stage, stageInfo: info, pace: pace, seen: cards.length, mastered: mastered, total: deck.cards.length,
       dueToday: dueToday, doneToday: st.doneDays.indexOf(today) >= 0, boss: bossStatus(st, deck), cleared: st.cleared };
   }
 
-  return { CFG: CFG, LEVELS: LEVELS, parseDeck: parseDeck, buildDeck: buildDeck, tsvToRows: tsvToRows, stagesToRows: stagesToRows, STAGE_COLS: STAGE_COLS, stageCards: stageCards, stageInfo: stageInfo, norm: norm, grade: grade,
+  return { CFG: CFG, LEVELS: LEVELS, TOPIC_NAME: TOPIC_NAME, questPlan: questPlan, parseDeck: parseDeck, buildDeck: buildDeck, tsvToRows: tsvToRows, stagesToRows: stagesToRows, STAGE_COLS: STAGE_COLS, stageCards: stageCards, stageInfo: stageInfo, norm: norm, grade: grade,
     gradeItem: gradeItem, newState: newState, level: level, settle: settle, buildQuest: buildQuest, answerQuest: answerQuest,
     termsUsed: termsUsed, bonus: bonus, bossStatus: bossStatus, startBoss: startBoss, answerBoss: answerBoss, addPause: addPause,
     summary: summary, addDays: addDays, diffDays: diffDays, localToday: localToday, viDate: viDate, plainExample: plainExample };

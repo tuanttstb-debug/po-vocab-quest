@@ -23,19 +23,19 @@ t('init: mã < 12 ký tự bị từ chối; init đúng tạo 5 tab; init lần
   assert.equal(g.props.get('PVQ_TOKEN'), TOKEN);
 });
 t('sai mã → bị chặn', () => { assert.match(g.call({ action: 'load', token: 'wrong' }).error, /Sai mã/); });
-t('seed: 240 thẻ + 8 chặng; seed lần 2 cần force; force giữ phần thưởng đã điền', () => {
+t('seed: 290 thẻ (240 chặng + 50 chuyên đề) + 8 chặng; seed lần 2 cần force; force giữ phần thưởng đã điền', () => {
   const r = g.call({ action: 'seed', token: TOKEN, deck: E.tsvToRows(tsv), stages: E.stagesToRows(stagesJson) });
-  assert.equal(r.ok, true); assert.equal(r.deck, 240); assert.equal(r.stages, 8);
+  assert.equal(r.ok, true); assert.equal(r.deck, 290); assert.equal(r.stages, 8);
   assert.equal(g.call({ action: 'seed', token: TOKEN, deck: [], stages: [] }).ok, false);
   g.sheets.get('Stages').data[1][6] = 'Một bữa phở ngon'; // anh điền thưởng chặng 1 trên Sheet
   assert.equal(g.call({ action: 'seed', token: TOKEN, force: true, deck: E.tsvToRows(tsv), stages: E.stagesToRows(stagesJson) }).ok, true);
   assert.equal(g.sheets.get('Stages').data[1][6], 'Một bữa phở ngon');
 });
-t('load lần đầu: state null, deck dựng lại đúng 240 thẻ 0 lỗi', () => {
+t('load lần đầu: state null, deck dựng lại đúng 290 thẻ 0 lỗi', () => {
   const r = g.call({ action: 'load', token: TOKEN });
   assert.equal(r.ok, true); assert.equal(r.state, null); assert.equal(r.rev, 0);
   const deck = E.buildDeck(r.deck, r.stages);
-  assert.equal(deck.errors.length, 0, deck.errors.join('\n')); assert.equal(deck.cards.length, 240); assert.equal(deck.stages.length, 8);
+  assert.equal(deck.errors.length, 0, deck.errors.join('\n')); assert.equal(deck.cards.length, 290); assert.equal(deck.stages.length, 8);
   assert.equal(deck.stageInfo ? 1 : 1, 1);
   assert.equal(E.stageInfo(deck, 1).reward, 'Một bữa phở ngon');
 });

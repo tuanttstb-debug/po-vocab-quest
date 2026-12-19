@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   document.documentElement.classList.remove('no-js');
-  var E = window.PVQ, CONF = window.PVQ_CONFIG || {}, VER = 'v2.1';
+  var E = window.PVQ, CONF = window.PVQ_CONFIG || {}, VER = 'v2.2';
   var K = { token: 'pvq-token', api: 'pvq-api', theme: 'pvq-theme', unsaved: 'pvq-unsaved' };
   var S = { api: '', token: '', rev: 0, deck: null, st: null, today: E.localToday(), sentLogTop: null, saving: false, dirty: false, failed: false, play: null, view: '', histQ: [], hist: null };
   var $ = function (id) { return document.getElementById(id); };
@@ -226,12 +226,11 @@
   // ───────── màn chính ─────────
   function questPreview(s) {
     var st = S.st, CFG = E.CFG, rev = st.revive > 0;
-    if (st.pending && st.pending.mode === 'daily' && st.pending.day === S.today) return { n: st.pending.items.length, due: null, fresh: null, resume: true };
-    var unseen = st.stage <= S.deck.stages.length ? E.stageCards(S.deck, st.stage).filter(function (c) { return !st.cards[c.id]; }).length : 0;
-    var due = Math.min(s.dueToday, rev ? CFG.reviveReviewCap : CFG.reviewCap), fresh = Math.min(unseen, rev ? CFG.reviveNew : CFG.newPerDay);
-    var n = due + fresh;
+    var p = E.questPlan(st, S.deck, S.today);
+    if (st.pending && st.pending.mode === 'daily' && st.pending.day === S.today) return { n: st.pending.items.length, due: null, fresh: null, topic: null, resume: true, again: p.again, dueTotal: p.dueTotal, backlog: p.backlog };
+    var n = p.due.length + p.fresh.length + p.topic.length;
     if (!n) n = Math.min(CFG.extraPractice, Object.keys(st.cards).length);
-    return { n: n, due: due, fresh: fresh, resume: false };
+    return { n: n, due: p.due.length, fresh: p.fresh.length, topic: p.topic.length, resume: false, again: p.again, dueTotal: p.dueTotal, backlog: p.backlog };
   }
   function eventAlert(e) {
     if (e.kind === 'miss') return '<div class="alert bad">' + ic('heart', 'sm') + '<span><b>' + E.viDate(e.day) + ' bỏ nhiệm vụ:</b> −' + E.CFG.missPenalty + ' HP, chuỗi về 0.</span></div>';
@@ -246,21 +245,23 @@
     // Cảnh báo
     var al = (events || []).map(eventAlert);
     if (s.revive && !(events || []).some(function (e) { return e.kind === 'revive'; })) al.push('<div class="alert bad">' + ic('heart', 'sm') + '<span><b>Đang hồi sinh:</b> còn ' + s.revive + ' nhiệm vụ gấp đôi thẻ ôn. Boss tạm khoá.</span></div>');
+    if (qp.backlog && !s.doneToday) al.push('<div class="alert warn">' + ic('refresh', 'sm') + '<span><b>Đang tồn ' + qp.dueTotal + ' thẻ tới hạn.</b> Hôm nay bớt từ mới (' + E.CFG.backlogNew + ' thẻ chặng + ' + E.CFG.topicNewSlow + ' chuyên đề). Xong nhiệm vụ, bấm <b>Ôn thêm</b> để gỡ tồn nhanh — mỗi lượt 10 thẻ, không thêm từ mới.</span></div>');
     if (deck.errors.length) al.push('<div class="alert warn">' + ic('alert', 'sm') + '<span><b>Kho từ trên Sheet có ' + deck.errors.length + ' dòng lỗi</b> (đã bỏ qua): ' + esc(deck.errors.slice(0, 3).join(' · ')) + '</span></div>');
     if (al.length) h += '<div class="alerts">' + al.join('') + '</div>';
     h += '<div class="grid home">';
 
     // Hero
     var seenPct = pct(s.seen, s.total), C = 2 * Math.PI * 42;
-    var sub = s.doneToday ? 'Chuỗi đã được giữ. Luyện thêm không cộng thưởng ngày, nhưng vẫn đẩy thẻ lên hộp cao hơn.'
+    var sub = s.doneToday ? (qp.dueTotal ? 'Chuỗi đã được giữ. Còn <b>' + qp.dueTotal + ' thẻ tới hạn</b> — Ôn thêm từng lượt 10 thẻ, không thêm từ mới, XP từng thẻ vẫn tính.' : 'Chuỗi đã được giữ, không còn thẻ tới hạn. Luyện thêm 5 thẻ hộp thấp nhất nếu anh muốn.')
       : qp.resume ? 'Anh đang làm dở nhiệm vụ hôm nay — tiếp tục từ đầu lượt.' : 'Ôn thẻ tới hạn trước, rồi học thẻ mới. Bỏ ngày thường mất ' + E.CFG.missPenalty + ' HP.';
     h += '<section class="card hero" style="grid-area:hero" aria-labelledby="heroT"><div class="hero-row"><div class="hero-main">' +
       '<div class="eyebrow">' + esc(dayLabel(S.today)) + '</div>' +
       '<h1 id="heroT">' + (s.doneToday ? 'Đã xong nhiệm vụ hôm nay' : 'Nhiệm vụ hôm nay') + '</h1><p>' + sub + '</p>' +
       '<div class="hero-meta"><span>' + ic('target', 'sm') + qp.n + ' thẻ · ' + Math.max(3, Math.round(qp.n * 0.5)) + ' phút</span>' +
-      (qp.due ? '<span>' + ic('refresh', 'sm') + qp.due + ' ôn tập</span>' : '') + (qp.fresh ? '<span>' + ic('sparkles', 'sm') + qp.fresh + ' từ mới</span>' : '') + '</div>' +
-      '<div class="hero-cta"><button class="btn ' + (s.doneToday ? 'btn-ghost-w' : 'btn-white') + '" id="btnQuest">' +
-      (s.doneToday ? 'Luyện thêm' : qp.resume ? 'Tiếp tục nhiệm vụ' : 'Bắt đầu') + ic('arrow', 'sm') + '</button></div></div>' +
+      (qp.due ? '<span>' + ic('refresh', 'sm') + qp.due + ' ôn tập</span>' : '') + (qp.fresh ? '<span>' + ic('sparkles', 'sm') + qp.fresh + ' từ mới</span>' : '') +
+      (qp.topic ? '<span>' + ic('bulb', 'sm') + qp.topic + ' chuyên đề</span>' : '') + '</div>' +
+      '<div class="hero-cta"><button class="btn ' + (s.doneToday && !qp.dueTotal ? 'btn-ghost-w' : 'btn-white') + '" id="btnQuest">' +
+      (qp.resume ? (qp.again ? 'Tiếp tục lượt ôn' : 'Tiếp tục nhiệm vụ') : s.doneToday ? (qp.dueTotal ? 'Ôn thêm ' + qp.n + ' thẻ' : 'Luyện thêm') : 'Bắt đầu') + ic('arrow', 'sm') + '</button></div></div>' +
       '<div class="ring" role="img" aria-label="Đã học ' + s.seen + ' trên ' + s.total + ' thẻ"><svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="42"/><circle class="fg" cx="50" cy="50" r="42" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - seenPct / 100)).toFixed(1) + '"/></svg>' +
       '<div class="ring-txt"><div><b>' + s.seen + '</b><small>/' + s.total + ' thẻ</small></div></div></div></div></section>';
 
@@ -317,6 +318,11 @@
       '<h3 id="bossT">' + (b.done ? 'Mùa 1 hoàn thành' : canBoss ? 'Boss chặng ' + st.stage + ' đã mở' : 'Boss chặng ' + st.stage) + '</h3>' +
       '<p class="muted">' + (b.done ? 'Không còn boss nào.' : canBoss ? b.total + ' câu (cần ≥ ' + Math.round(E.CFG.bossPass * 100) + '%) + bài viết tiếng Anh dùng ≥ ' + E.CFG.bossMinTerms + ' từ của chặng.' : locked ? 'Khoá tới ' + E.viDate(b.retryAfter) + ' sau trận thua. Ôn thẻ sai trong nhiệm vụ ngày.' : esc(b.reason)) + '</p>' +
       (canBoss ? '<button class="btn btn-danger" id="btnBoss" style="margin-top:12px">' + ic('swords', 'sm') + 'Vào trận</button>' : '') + '</div></div></section>';
+    var tp = s.topic;
+    if (tp.total) h += '<section class="card" aria-labelledby="tpT"><div class="card-h"><h2 id="tpT">' + esc(tp.name) + '</h2><span class="aside">' + tp.seen + '/' + tp.total + '</span></div>' +
+      '<p class="muted" style="margin:0 0 10px">Khái niệm + thuật ngữ tiếng Anh dùng khi phỏng vấn. ' + E.CFG.topicNewPerDay + ' thẻ mới mỗi ngày, xen trong nhiệm vụ, theo lịch học.</p>' +
+      '<div class="prog"><div class="prog-h"><span>Đã học</span><b>' + tp.seen + '/' + tp.total + '</b></div><div class="bar"><i style="width:' + pct(tp.seen, tp.total) + '%"></i></div></div>' +
+      '<div class="prog strong"><div class="prog-h"><span>Thuộc (hộp 3+)</span><b>' + tp.strong + '/' + tp.total + '</b></div><div class="bar"><i style="width:' + pct(tp.strong, tp.total) + '%"></i></div></div></section>';
     h += pathHtml + '<section class="card hist-cta" aria-labelledby="hcT"><div class="card-h"><h2 id="hcT">Ôn lại phiên trước</h2></div>' +
       '<p class="muted" style="margin:0 0 12px">Câu đã viết, nhận xét AI và thẻ hay sai — có chế độ tự kiểm tra.</p>' +
       '<button class="btn btn-block" type="button" id="btnHist2">' + ic('history', 'sm') + 'Xem lịch sử học</button></section></div>';
@@ -369,7 +375,7 @@
   function renderItem() {
     var P = S.play, it = P.q.items[P.i], card = S.deck.byId[it.id], k = KIND[it.type], h = '';
     P.graded = null;
-    h += '<div class="view-enter"><span class="kind ' + k[2] + '">' + ic(k[0], 'sm') + (P.mode === 'boss' ? 'Boss · ' : '') + k[1] + '</span>';
+    h += '<div class="view-enter"><span class="kind ' + k[2] + '">' + ic(k[0], 'sm') + (P.mode === 'boss' ? 'Boss · ' : card.stage === 0 ? 'Chuyên đề · ' : '') + k[1] + '</span>';
     if (it.type === 'learn') {
       h += '<p class="q-title">Từ mới — đọc, nghe rồi gõ lại chính xác:</p><div class="q-term" lang="en"><b>' + esc(card.terms[0]) + '</b>' + sayBtn(card.terms[0]) + '</div>' +
         '<p class="q-meaning">' + esc(card.vi) + '</p><div class="q-example" lang="en">' + exampleHtml(card) + '</div>' +
@@ -463,10 +469,13 @@
       '<button class="btn btn-primary btn-sm" id="btnSent" type="button">' + ic('sparkles', 'sm') + 'Phân tích bằng AI</button></div>' +
       '<div class="field-err" id="sentErr" role="alert"></div>' + privacyNote() +
       '<div id="sentAi" aria-live="polite"></div></section>';
+    var left = E.questPlan(S.st, S.deck, S.today).dueTotal;
     h += '<section class="card" aria-labelledby="revT"><div class="card-h"><h2 id="revT">Xem lại ' + r.total + ' thẻ</h2></div>' + reviewList(r.results) + '</section>' +
-      '<button class="btn btn-primary btn-block" id="btnHome" type="button">Về trang chính</button></div></div>';
+      (left ? '<button class="btn btn-primary btn-block" id="btnMore" type="button">' + ic('refresh', 'sm') + 'Ôn thêm ' + Math.min(left, E.CFG.reviewCap) + ' thẻ · còn ' + left + ' tới hạn</button>' : '') +
+      '<button class="btn ' + (left ? '' : 'btn-primary') + ' btn-block" id="btnHome" type="button"' + (left ? ' style="margin-top:10px"' : '') + '>Về trang chính</button></div></div>';
     app.innerHTML = h; window.scrollTo(0, 0);
     $('btnHome').onclick = function () { renderHome(); };
+    if ($('btnMore')) $('btnMore').onclick = startQuest;
     var pool = S.deck.cards.filter(function (x) { return x.stage <= S.st.stage; });
     var want = r.words.map(function (w) { return S.deck.cards.filter(function (x) { return x.terms[0] === w; })[0]; }).filter(Boolean);
     $('sent').oninput = function () {

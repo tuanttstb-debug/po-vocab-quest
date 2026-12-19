@@ -1,5 +1,5 @@
 // serve.mjs — chạy giao diện docs/ trên máy với API Apps Script GIẢ LẬP (gas-sandbox) để test trình duyệt, không đụng Sheet thật.
-// node test/serve.mjs [--port 8787] [--preset new|mid|boss]   → mở http://localhost:8787  · mã khoá: test-token-123456
+// node test/serve.mjs [--port 8787] [--preset new|mid|boss|backlog]   → mở http://localhost:8787  · mã khoá: test-token-123456
 // Khác bản thật đúng 2 chỗ: config.js trỏ /api, CSP thêm 'self' vào connect-src. Mọi luật/logic dùng nguyên gas/*.js + docs/engine.js.
 import http from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
@@ -47,6 +47,12 @@ if (PRESET !== 'new') { // dựng tiến độ mẫu bằng chính engine: chơi
     E.answerQuest(st, deck, d, quest.items.map((it, i) => (i % 6 === 5 ? 'wrong answer' : deck.byId[it.id].terms[0])));
   }
   if (PRESET === 'boss') for (const c of E.stageCards(deck, 1)) Object.assign(st.cards[c.id] ||= { seen: 1, right: 1, wrong: 0, due: today }, { box: 3 });
+  if (PRESET === 'backlog') { // v2.2: chặng 2, tồn 52 thẻ tới hạn (giống tiến độ thật 19/12)
+    st.stage = 2; st.cleared = [{ stage: 1, day: E.addDays(today, -6), score: '28/30', terms: 7 }]; st.cards = {};
+    deck.cards.filter((c) => c.stage === 1 || c.stage === 2).slice(0, 52).forEach((c, i) => {
+      st.cards[c.id] = { box: 1 + (i % 3), due: E.addDays(today, -(i % 5)), seen: 3, right: 2, wrong: 1, last: E.addDays(today, -5) };
+    });
+  }
   st.hp = 70;
   gas.call({ action: 'save', token: TOKEN, rev: 0, state: st });
   console.log(`preset ${PRESET}: ${Object.keys(st.cards).length} thẻ, ${st.xp} XP, chuỗi ${st.streak}`);

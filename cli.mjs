@@ -4,10 +4,10 @@
 // Lệnh: status | quest | answer <đ1> … | cau "<câu>" [--xp N] | noi --xp N | boss | boss-answer --essay "<bài>" <đ1> … |
 //       nghi <YYYY-MM-DD> [<YYYY-MM-DD>] | play | log | check
 //       history [--ai | --sai] [--n 10] (xem lại phiên trước: câu viết + nhận xét AI · thẻ hay sai)
-//       init (đặt mã khoá lần đầu) | seed [--force] (nạp seed/ lên tab Deck + Stages) | ping
+//       init (đặt mã khoá lần đầu) | seed [--force] (nạp seed/ lên tab Deck + Stages) | seed-add (chỉ thêm thẻ id mới, giữ Deck đang có) | ping
 // Đáp án/câu có dấu nháy → --file <tệp> (mỗi dòng 1 đáp án) · --essay-file <tệp>. Thử nghiệm: PVQ_API=http://localhost:8787/api (server test/serve.mjs).
 import { createRequire } from 'node:module';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import readline from 'node:readline';
@@ -112,6 +112,17 @@ ${v.summary}`);
       if (d.errors.length) throw new Error('Seed có lỗi:\n- ' + d.errors.join('\n- '));
       const r = await api('seed', { force, deck: E.tsvToRows(tsv), stages: E.stagesToRows(stages) });
       console.log(`✅ Đã nạp ${r.deck} thẻ + ${r.stages} chặng (phần thưởng đã điền trên Sheet được giữ).`); break;
+    }
+    case 'seed-add': { // v2.2: thêm thẻ MỚI từ seed/deck.tsv (id chưa có trên Sheet) — giữ nguyên mọi dòng Deck đang có, sao lưu trước
+      const r = await api('load'), have = new Set((r.deck || []).map((x) => String(x[0]).trim()));
+      const add = E.tsvToRows(readFileSync(join(HERE, 'seed/deck.tsv'), 'utf8')).filter((x) => x[0].trim() && !have.has(x[0].trim()));
+      if (!add.length) { console.log('Sheet đã có đủ thẻ trong seed — không thêm gì.'); break; }
+      const merged = (r.deck || []).concat(add), chk = E.buildDeck(merged, r.stages || []);
+      if (chk.errors.length) throw new Error('Kho sau khi gộp có lỗi — dừng, chưa ghi:\n- ' + chk.errors.slice(0, 10).join('\n- '));
+      const bdir = join(HERE, '.backup'); mkdirSync(bdir, { recursive: true });
+      const bfile = join(bdir, `deck-${today}-${Date.now()}.json`); writeFileSync(bfile, JSON.stringify({ deck: r.deck, stages: r.stages }, null, 1));
+      const w = await api('seed', { force: true, deck: merged, stages: r.stages || [] });
+      console.log(`✅ Thêm ${add.length} thẻ (${add[0][0]} … ${add[add.length - 1][0]}) · Deck trên Sheet: ${(r.deck || []).length} → ${w.deck} thẻ · sao lưu: ${bfile}`); break;
     }
     case 'check': await open(); console.log(`Kho từ: ${deck.cards.length} thẻ · ${deck.stages.length} chặng · lỗi: ${deck.errors.length}`);
       deck.stages.forEach((s) => console.log(`  Chặng ${s.id} ${s.name}: ${E.stageCards(deck, s.id).length} thẻ · ${E.viDate(s.start)}–${E.viDate(s.end)} · thưởng: ${s.reward || '(chưa đặt)'}`)); break;

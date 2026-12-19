@@ -59,14 +59,15 @@ with sync_playwright() as p:
     pg.fill('#tokenIn', TOKEN); pg.click('#loginBtn'); pg.wait_for_selector('#btnQuest', timeout=15000)
     pg.wait_for_selector('.sync.ok span:has-text("Đã lưu")', timeout=10000)
     pg.screenshot(path=os.path.join(OUT, '02-home-new.png'), full_page=True)
-    ok('0/240' in pg.inner_text('.ring') or '0' in pg.inner_text('.ring'), 'hero hiển thị 0/240 thẻ')
+    ok('0/290' in pg.inner_text('.ring') or '0' in pg.inner_text('.ring'), 'hero hiển thị 0/290 thẻ')
     ok(no_hscroll(pg), 'desktop không tràn ngang')
     pg.click('#btnQuest')
     n = play_round(pg, shots='03-quest')
-    ok(n == 5, f'nhiệm vụ ngày đầu 5 thẻ mới (thực {n})')
+    ok(n == 7, f'nhiệm vụ ngày đầu 5 thẻ mới + 2 chuyên đề (thực {n})')
     pg.wait_for_selector('.result-head')
     pg.screenshot(path=os.path.join(OUT, '04-result.png'), full_page=True)
-    ok('5' in pg.inner_text('.score-ring'), 'kết quả 5/5')
+    ok('7' in pg.inner_text('.score-ring'), 'kết quả 7/7')
+    ok(pg.query_selector('#btnMore') is None, 'chưa có thẻ tới hạn → không hiện nút Ôn thêm')
     words = pg.eval_on_selector_all('#sentTerms .term', 'els => els.map(e => e.dataset.w)')
     pg.fill('#sent', f'Today I explained the {words[0]} and the {words[1]} to my team.')
     pg.dispatch_event('#sent', 'input')
@@ -87,9 +88,9 @@ with sync_playwright() as p:
     ok(pg.query_selector('.hist-item.k-sentence[open] .ai-score b').inner_text() == '13', 'lịch sử: câu thật mở sẵn, AI 13/20')
     ok('I explained the' in pg.inner_text('.hist-item.k-sentence .ai-orig'), 'lịch sử: giữ nguyên câu anh viết')
     ok(len(pg.query_selector_all('.hist-item.k-sentence .fixes li')) == 2, 'lịch sử: giữ 2 đề xuất sửa của AI')
-    ok('5/5' in pg.inner_text('.hist-item.k-quest summary'), 'lịch sử: nhiệm vụ 5/5 đúng')
+    ok('7/7' in pg.inner_text('.hist-item.k-quest summary'), 'lịch sử: nhiệm vụ 7/7 đúng')
     pg.click('.hist-item.k-quest summary')
-    ok(len(pg.query_selector_all('.hist-item.k-quest .review li')) == 5, 'lịch sử: mở nhiệm vụ → 5 thẻ')
+    ok(len(pg.query_selector_all('.hist-item.k-quest .review li')) == 7, 'lịch sử: mở nhiệm vụ → 7 thẻ')
     pg.screenshot(path=os.path.join(OUT, '08-history.png'), full_page=True)
     pg.click('#histQuiz')
     blur = pg.eval_on_selector('.hist-item.k-sentence .better p', 'e => getComputedStyle(e).filter')
@@ -186,6 +187,55 @@ with sync_playwright() as p:
     pg.screenshot(path=os.path.join(OUT, '20-t-home-dark.png'), full_page=True)
     ok(no_hscroll(pg), 'tablet 768 không tràn ngang')
     ctx.close()
+
+    # ── 4. v2.2 Tồn thẻ + Ôn thêm + chuyên đề (preset backlog, cổng 8790) — desktop (chỉ xem) rồi mobile 375 (chơi) ──
+    for vw, tag in ((1366, 'd'), (375, 'm')):
+        ctx = br.new_context(bypass_csp=True, viewport={'width': vw, 'height': 860 if vw < 500 else 900})
+        pg = ctx.new_page(); watch(pg, 'backlog-' + tag)
+        login(pg, 'http://localhost:8790')
+        pg.screenshot(path=os.path.join(OUT, f'30-{tag}-backlog-home.png'), full_page=True)
+        ok('Đang tồn 52 thẻ' in pg.inner_text('.alerts'), f'[{tag}] cảnh báo tồn 52 thẻ')
+        ok('1 chuyên đề' in pg.inner_text('.hero-meta') and '2 từ mới' in pg.inner_text('.hero-meta'), f'[{tag}] tồn → 2 từ mới + 1 chuyên đề')
+        ok('Chuyên đề' in pg.inner_text('#tpT'), f'[{tag}] thẻ Chuyên đề trên trang chính')
+        ok(no_hscroll(pg), f'[{tag}] không tràn ngang (home tồn thẻ)')
+        if tag == 'd':
+            ctx.close(); continue
+        pg.click('#btnQuest')
+        saw_topic = False; n = 0
+        while True:
+            pg.wait_for_selector('#ans')
+            if 'Chuyên đề' in pg.inner_text('.kind'): saw_topic = True
+            if saw_topic and n < 30 and pg.query_selector('.q-term b') and 'Chuyên đề' in pg.inner_text('.kind'):
+                pg.screenshot(path=os.path.join(OUT, '31-m-topic-card.png'), full_page=True)
+            term = pg.query_selector('.q-term b')
+            pg.fill('#ans', term.inner_text() if term else 'not sure'); pg.keyboard.press('Enter')
+            pg.wait_for_selector('.dock.right, .dock.near, .dock.wrong')
+            label = pg.inner_text('#btnCheck'); pg.keyboard.press('Enter'); n += 1
+            if label == 'Xem kết quả': break
+        ok(n == 13, f'nhiệm vụ khi tồn: 10 ôn + 2 mới + 1 chuyên đề (thực {n})')
+        ok(saw_topic, 'thẻ chuyên đề có nhãn "Chuyên đề"')
+        pg.wait_for_selector('.result-head')
+        ok(pg.query_selector('#btnMore') is not None and 'còn' in pg.inner_text('#btnMore'), 'kết quả: nút Ôn thêm hiện số thẻ còn tới hạn')
+        pg.screenshot(path=os.path.join(OUT, '32-m-result-more.png'), full_page=True)
+        ok(no_hscroll(pg), 'mobile không tràn ngang (kết quả có Ôn thêm)')
+        pg.click('#btnMore')
+        n2 = 0; kinds = set()
+        while True:
+            pg.wait_for_selector('#ans')
+            kinds.add(pg.inner_text('.kind'))
+            pg.fill('#ans', 'not sure'); pg.keyboard.press('Enter')
+            pg.wait_for_selector('.dock.right, .dock.near, .dock.wrong')
+            label = pg.inner_text('#btnCheck'); pg.keyboard.press('Enter'); n2 += 1
+            if label == 'Xem kết quả': break
+        ok(n2 == 10, f'lượt Ôn thêm: 10 thẻ (thực {n2})')
+        ok(not any('Từ mới' in k for k in kinds), 'lượt Ôn thêm: không có từ mới')
+        pg.wait_for_selector('.result-head')
+        ok('đã tính thưởng ngày' in pg.inner_text('.result-head'), 'lượt Ôn thêm: không cộng thưởng ngày lần 2')
+        pg.wait_for_selector('.sync.ok', timeout=10000)
+        pg.click('#btnHome'); pg.wait_for_selector('#btnQuest')
+        ok('Ôn thêm' in pg.inner_text('#btnQuest'), 'trang chính sau khi xong: nút Ôn thêm')
+        pg.screenshot(path=os.path.join(OUT, '33-m-home-again.png'), full_page=True)
+        ctx.close()
     br.close()
 
 fails = [n for c, n in checks if not c]
