@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   document.documentElement.classList.remove('no-js');
-  var E = window.PVQ, CONF = window.PVQ_CONFIG || {}, VER = 'v2.3';
+  var E = window.PVQ, CONF = window.PVQ_CONFIG || {}, VER = 'v2.4';
   var K = { token: 'pvq-token', api: 'pvq-api', theme: 'pvq-theme', unsaved: 'pvq-unsaved' };
   var S = { api: '', token: '', rev: 0, deck: null, st: null, today: E.localToday(), sentLogTop: null, saving: false, dirty: false, failed: false, play: null, view: '', histQ: [], hist: null };
   var $ = function (id) { return document.getElementById(id); };
@@ -319,11 +319,10 @@
       '<p class="muted">' + (b.done ? 'Không còn boss nào.' : canBoss ? b.total + ' câu (cần ≥ ' + Math.round(E.CFG.bossPass * 100) + '%) + bài viết tiếng Anh dùng ≥ ' + E.CFG.bossMinTerms + ' từ của chặng.' : locked ? 'Khoá tới ' + E.viDate(b.retryAfter) + ' sau trận thua. Ôn thẻ sai trong nhiệm vụ ngày.' : esc(b.reason)) + '</p>' +
       (canBoss ? '<button class="btn btn-danger" id="btnBoss" style="margin-top:12px">' + ic('swords', 'sm') + 'Vào trận</button>' : '') + '</div></div></section>';
     var tp = s.topic;
-    if (tp.total) h += '<section class="card" aria-labelledby="tpT"><div class="card-h"><h2 id="tpT">' + esc(tp.name) + '</h2><span class="aside">' + tp.seen + '/' + tp.total + '</span></div>' +
-      '<p class="muted" style="margin:0 0 10px">Khái niệm + thuật ngữ tiếng Anh dùng khi phỏng vấn. ' + E.CFG.topicNewPerDay + ' thẻ mới mỗi ngày, xen trong nhiệm vụ, theo lịch học.</p>' +
-      '<div class="prog"><div class="prog-h"><span>Đã học</span><b>' + tp.seen + '/' + tp.total + '</b></div><div class="bar"><i style="width:' + pct(tp.seen, tp.total) + '%"></i></div></div>' +
-      '<div class="prog strong"><div class="prog-h"><span>Thuộc (hộp 3+)</span><b>' + tp.strong + '/' + tp.total + '</b></div><div class="bar"><i style="width:' + pct(tp.strong, tp.total) + '%"></i></div></div>' +
-      topicBossHtml(s.topicBoss) + '</section>';
+    if (tp.total) h += '<section class="card" aria-labelledby="tpT"><div class="card-h"><h2 id="tpT">' + esc(tp.name) + '</h2><span class="aside">' + tp.seen + '/' + tp.total + ' thẻ</span></div>' +
+      '<p class="muted" style="margin:0 0 4px">Bấm vào chủ đề để học riêng (tối đa ' + E.CFG.topicStudyMax + ' thẻ/lượt, thẻ tới hạn trước). Nhiệm vụ ngày vẫn tự rải ' + E.CFG.topicNewPerDay + ' thẻ mới theo lịch.</p>' +
+      '<div class="tp-legend" aria-hidden="true"><span><i class="lg-seen"></i>Đã học</span><span><i class="lg-strong"></i>Thuộc (hộp 3+)</span></div>' +
+      topicListHtml(tp.groups) + topicBossHtml(s.topicBoss) + '</section>';
     h += pathHtml + '<section class="card hist-cta" aria-labelledby="hcT"><div class="card-h"><h2 id="hcT">Ôn lại phiên trước</h2></div>' +
       '<p class="muted" style="margin:0 0 12px">Câu đã viết, nhận xét AI và thẻ hay sai — có chế độ tự kiểm tra.</p>' +
       '<button class="btn btn-block" type="button" id="btnHist2">' + ic('history', 'sm') + 'Xem lịch sử học</button></section></div>';
@@ -333,7 +332,30 @@
     $('btnQuest').onclick = startQuest;
     if ($('btnBoss')) $('btnBoss').onclick = startBoss;
     if ($('btnTopicBoss')) $('btnTopicBoss').onclick = startTopicBoss;
+    document.querySelectorAll('[data-topic]').forEach(function (b) { b.onclick = function () { startTopicStudy(b.getAttribute('data-topic')); }; });
     $('btnHist2').onclick = openHistory;
+  }
+  // v2.4: danh sách chủ đề trong khối Chuyên đề (RULES §1b) — mỗi dòng là 1 nút mở lượt học riêng chủ đề đó
+  function topicListHtml(groups) {
+    var cur = (groups.filter(function (g) { return g.seen < g.total; })[0] || {}).id, part = '', h = '';
+    groups.forEach(function (g) {
+      if (g.part !== part) {
+        if (part) h += '</ul>';
+        part = g.part;
+        var inPart = groups.filter(function (x) { return x.part === part; });
+        h += '<div class="tp-part"><span>' + esc(part) + '</span><small>' + inPart.reduce(function (a, x) { return a + x.seen; }, 0) + '/' + inPart.reduce(function (a, x) { return a + x.total; }, 0) + '</small></div><ul class="tp-list">';
+      }
+      var full = g.seen >= g.total, icon = g.mastered >= g.total ? 'crown' : full ? 'check' : g.seen ? 'book' : 'sparkles';
+      var label = g.name + ': đã học ' + g.seen + '/' + g.total + ', thuộc ' + g.strong + (g.due ? ', ' + g.due + ' thẻ tới hạn' : '') + '. Bấm để học chủ đề này';
+      h += '<li><button type="button" class="tp-row' + (g.id === cur ? ' cur' : '') + (full ? ' full' : '') + '" data-topic="' + esc(g.id) + '" aria-label="' + esc(label) + '">' +
+        '<span class="tp-ic">' + ic(icon, 'sm') + '</span>' +
+        '<span class="tp-main"><span class="tp-name">' + esc(g.name) + '</span>' +
+        '<span class="tp-sub">' + (g.id === cur ? '<b>Theo lịch</b> · ' : '') + esc(g.when || '') + '</span>' +
+        '<span class="tp-bar"><i class="seen" style="width:' + pct(g.seen, g.total) + '%"></i><i class="strong" style="width:' + pct(g.strong, g.total) + '%"></i></span></span>' +
+        '<span class="tp-side"><b>' + g.seen + '/' + g.total + '</b>' + (g.due ? '<span class="badge warn">' + g.due + ' tới hạn</span>' : '') + '</span>' +
+        '<span class="tp-go">' + ic('arrow', 'sm') + '</span></button></li>';
+    });
+    return h + (part ? '</ul>' : '');
   }
 
   // ───────── phiên học ─────────
@@ -347,6 +369,13 @@
     try {
       var q = E.startBoss(S.st, S.deck, S.today); save();
       S.play = { mode: 'boss', q: q, i: 0, inputs: [], results: [], graded: null, before: snap() };
+      renderSession();
+    } catch (e) { toast('bad', esc(e.message)); }
+  }
+  function startTopicStudy(gid) {
+    try {
+      var q = E.startTopicStudy(S.st, S.deck, S.today, gid); save();
+      S.play = { mode: 'topic', q: q, i: 0, inputs: [], results: [], graded: null, before: snap() };
       renderSession();
     } catch (e) { toast('bad', esc(e.message)); }
   }
@@ -379,7 +408,7 @@
       '<div id="qBox"></div></div>' +
       '<div class="dock" id="dock"><div class="dock-in" id="dockIn"></div></div>';
     $('sxClose').onclick = function () {
-      confirmBox('Thoát lượt này?', 'Câu trả lời của lượt này chưa được tính. ' + (boss ? 'Trận boss' : 'Nhiệm vụ') + ' vẫn giữ nguyên để làm lại từ đầu.', 'Thoát', { danger: true })
+      confirmBox('Thoát lượt này?', S.play.mode === 'topic' ? 'Câu trả lời của lượt chủ đề này chưa được tính. Chọn lại chủ đề để học từ đầu.' : 'Câu trả lời của lượt này chưa được tính. ' + (boss ? 'Trận boss' : 'Nhiệm vụ') + ' vẫn giữ nguyên để làm lại từ đầu.', 'Thoát', { danger: true })
         .then(function (ok) { if (ok) renderHome(); });
     };
     renderItem();
@@ -394,7 +423,7 @@
   function renderItem() {
     var P = S.play, it = P.q.items[P.i], card = S.deck.byId[it.id], k = KIND[it.type], h = '';
     P.graded = null;
-    h += '<div class="view-enter"><span class="kind ' + k[2] + '">' + ic(k[0], 'sm') + (P.mode === 'boss' ? 'Boss · ' : card.stage === 0 ? 'Chuyên đề · ' : '') + k[1] + '</span>';
+    h += '<div class="view-enter"><span class="kind ' + k[2] + '">' + ic(k[0], 'sm') + (P.mode === 'boss' ? 'Boss · ' : P.mode === 'topic' ? esc(P.q.name) + ' · ' : card.stage === 0 ? 'Chuyên đề · ' : '') + k[1] + '</span>';
     if (it.type === 'learn') {
       h += '<p class="q-title">Từ mới — đọc, nghe rồi gõ lại chính xác:</p><div class="q-term" lang="en"><b>' + esc(card.terms[0]) + '</b>' + sayBtn(card.terms[0]) + '</div>' +
         '<p class="q-meaning">' + esc(card.vi) + '</p><div class="q-example" lang="en">' + exampleHtml(card) + '</div>' +
@@ -438,7 +467,26 @@
   function next() {
     var P = S.play; P.i++;
     if (P.i < P.q.items.length) { renderItem(); return; }
-    if (P.mode === 'boss') renderEssay(); else finishQuest();
+    if (P.mode === 'boss') renderEssay(); else if (P.mode === 'topic') finishTopic(); else finishQuest();
+  }
+  // Kết quả lượt học chủ đề: không có câu thật / thưởng ngày (RULES §1b)
+  function finishTopic() {
+    var P = S.play, r = E.answerTopic(S.st, S.deck, S.today, P.inputs), g = r.progress || { seen: 0, total: 0, strong: 0, due: 0 };
+    queueHist({ kind: 'quest', day: S.today, stage: 'Chủ đề · ' + r.name, score: r.score + '/' + r.total, items: r.results.map(function (x) { return [x.id, x.result, x.input || '']; }) });
+    save();
+    S.play = null; S.view = 'result'; document.body.classList.remove('in-session');
+    var c = countBy(r.results), more = g.due || g.seen < g.total;
+    var h = '<div class="session view-enter" style="padding-bottom:48px"><div class="stack">' +
+      '<section class="card result-head">' + scoreRing(r.score, r.total) + '<h1>' + esc(r.name) + '</h1>' +
+      '<p class="muted" style="margin:0">' + c.right + ' đúng · ' + c.near + ' gần đúng · ' + c.wrong + ' sai · chủ đề đã học ' + g.seen + '/' + g.total + ', thuộc ' + g.strong + '</p>' +
+      '<div class="gains">' + gainsHtml(P.before, r.rewards) + '</div>' +
+      (S.st.doneDays.indexOf(S.today) < 0 ? '<p class="muted" style="margin:10px 0 0">Lượt chủ đề không thay nhiệm vụ ngày — vẫn bấm <b>Bắt đầu</b> nhiệm vụ hôm nay để giữ chuỗi.</p>' : '') + '</section>' +
+      '<section class="card" aria-labelledby="revT"><div class="card-h"><h2 id="revT">Xem lại ' + r.total + ' thẻ</h2></div>' + reviewList(r.results) + '</section>' +
+      '<button class="btn btn-primary btn-block" id="btnTopicMore" type="button">' + ic(more ? 'sparkles' : 'refresh', 'sm') + (more ? 'Học tiếp chủ đề này' : 'Luyện lại chủ đề này') + '</button>' +
+      '<button class="btn btn-block" id="btnHome" type="button" style="margin-top:10px">Về trang chính</button></div></div>';
+    app.innerHTML = h; window.scrollTo(0, 0);
+    $('btnHome').onclick = function () { renderHome(); };
+    $('btnTopicMore').onclick = function () { startTopicStudy(r.group); };
   }
 
   // ───────── kết quả ngày ─────────

@@ -162,4 +162,43 @@ t('boss chuyên đề: thua → khóa riêng 2 ngày, boss chặng không bị k
   assert.throws(() => E.startTopicBoss(st, deck, '2026-12-22'), /khóa tới 23\/12/);
   assert.ok(E.startTopicBoss(st, deck, '2026-12-23').topic);
 });
+// ───────── v2.4: học theo chủ đề (RULES §1b) ─────────
+t('chủ đề: 10 nhóm phủ đủ 79 thẻ chuyên đề, không thẻ nào rơi vào "Thẻ khác", đúng dải id', () => {
+  const gs = E.topicGroups(E.newState('2026-12-21'), deck, '2026-12-21');
+  assert.equal(gs.length, 10); assert.equal(gs.reduce((a, g) => a + g.total, 0), 79);
+  assert.ok(!gs.some((g) => g.id === 'khac'));
+  assert.deepEqual(gs.map((g) => g.total), [8, 12, 5, 4, 6, 6, 12, 12, 6, 8]);
+  assert.equal(E.groupOf(deck.byId['N-08']), 'tin-dung'); assert.equal(E.groupOf(deck.byId['N-09']), 'thong-ke'); assert.equal(E.groupOf(deck.byId['T-43']), 'theo-doi');
+  const extra = E.buildDeck([['X-01', '0', 'foo bar', 'vi', 'a [[foo bar]] b', '']], [['1', 'c1', '2026-12-01', '2026-12-10', '', '', '']]);
+  assert.deepEqual(E.topicGroups(E.newState('2026-12-21'), extra, '2026-12-21').map((g) => g.id), ['khac']);
+});
+t('chủ đề: nhảy thẳng vào M4 → 5 thẻ mới đầu dải T-25…; thẻ tới hạn của chủ đề ra trước; không đụng chuỗi/HP/ngày', () => {
+  const st = E.newState('2026-12-21'), d = '2026-12-21';
+  const q = E.startTopicStudy(st, deck, d, 'danh-gia');
+  assert.equal(q.mode, 'topic'); assert.deepEqual(q.items.map((x) => x.id), ['T-25', 'T-26', 'T-27', 'T-28', 'T-29']);
+  assert.ok(q.items.every((x) => x.type === 'learn'));
+  const xp = st.xp, r = E.answerTopic(st, deck, d, q.items.map(answerOf));
+  assert.equal(r.score, 5); assert.equal(st.xp - xp, 50); assert.equal(st.streak, 0); assert.equal(st.hp, 100);
+  assert.equal(st.doneDays.length, 0); assert.equal(st.pending, null); assert.equal(r.progress.seen, 5);
+  // hôm sau: 5 thẻ cũ tới hạn ra trước (trộn), rồi 5 thẻ mới kế tiếp → tối đa 10
+  const q2 = E.startTopicStudy(st, deck, '2026-12-22', 'danh-gia'), ids = q2.items.map((x) => x.id);
+  assert.equal(ids.length, 10); assert.deepEqual(ids.slice(0, 5).sort(), ['T-25', 'T-26', 'T-27', 'T-28', 'T-29']);
+  assert.deepEqual(ids.slice(5), ['T-30', 'T-31', 'T-32', 'T-33', 'T-34']);
+});
+t('chủ đề: hết thẻ mới + không tới hạn → luyện 5 thẻ hộp thấp nhất; nhiệm vụ ngày bỏ qua thẻ đã học qua chủ đề', () => {
+  const st = E.newState('2026-12-01'); st.lastSettled = '2026-12-20';
+  E.stageCards(deck, 0).slice(0, 8).forEach((c, i) => { st.cards[c.id] = { box: 2 + (i % 3), due: '2026-12-30', seen: 2, right: 2, wrong: 0, last: '2026-12-20' }; });
+  const q = E.startTopicStudy(st, deck, '2026-12-21', 'tin-dung');
+  assert.equal(q.practice, true); assert.equal(q.items.length, 5);
+  assert.ok(q.items.every((x) => st.cards[x.id].box <= 3));
+  st.pending = null;
+  const p = E.questPlan(st, deck, '2026-12-21'); assert.deepEqual(p.topic.map((c) => c.id), ['N-09', 'N-10']);
+});
+t('chủ đề: nhiệm vụ ngày đang dở bị thay bởi lượt chủ đề → bấm nhiệm vụ lại dựng lại bình thường', () => {
+  const st = E.newState('2026-12-21'), d = '2026-12-21';
+  E.buildQuest(st, deck, d); E.startTopicStudy(st, deck, d, 'hoc-may');
+  assert.throws(() => E.answerQuest(st, deck, d, []), /Chưa có nhiệm vụ/);
+  const { quest } = E.buildQuest(st, deck, d); assert.equal(quest.mode, 'daily');
+  assert.throws(() => E.startTopicStudy(st, deck, d, 'khong-co'), /Không có chủ đề/);
+});
 console.log(`\n${pass} PASS`);

@@ -174,10 +174,32 @@ ${v.summary}`);
       console.log(r.win ? r.rewards.join('\n') : `💀 Thua${r.topic ? ' boss chuyên đề' : ''} — đánh lại từ ${E.viDate(r.retryAfter)}. Ôn thẻ sai trong nhiệm vụ ngày.`);
       printStatus(); break;
     }
+    case 'chude': { // v2.4: danh sách chủ đề chuyên đề · chude <id> → mở lượt học riêng chủ đề (RULES §1b)
+      await open();
+      if (!args[0]) {
+        const gs = E.topicGroups(st, deck, today);
+        console.log(`📚 ${E.TOPIC_NAME} — ${gs.length} chủ đề (gõ: chude <id>)`);
+        gs.forEach((g) => console.log(`  ${g.id.padEnd(9)} ${bar(g.seen, g.total, 10)} ${String(g.seen).padStart(2)}/${g.total} · thuộc ${g.strong}${g.due ? ` · ${g.due} tới hạn` : ''} — ${g.part} · ${g.name}${g.when ? ' (' + g.when + ')' : ''}`));
+        break;
+      }
+      const q = E.startTopicStudy(st, deck, today, args[0]); await save();
+      console.log(`\n📖 CHỦ ĐỀ ${q.name} — ${q.items.length} thẻ${q.practice ? ' (luyện lại, không còn thẻ tới hạn/mới)' : ''} · không thay nhiệm vụ ngày`);
+      q.items.forEach((it, i) => console.log(`${i + 1}. ${promptLine(it)}`));
+      break;
+    }
+    case 'chude-answer': {
+      await open();
+      const r = E.answerTopic(st, deck, today, args); histQ.push(histOf('quest', r, 'Chủ đề · ' + r.name)); await save();
+      printResults(r);
+      console.log(`\nChủ đề ${r.name}: ${r.score}/${r.total} đúng · đã học ${r.progress.seen}/${r.progress.total}, thuộc ${r.progress.strong}`);
+      r.rewards.forEach((x) => console.log(x));
+      if (!st.doneDays.includes(today)) console.log('⚠ Chưa làm nhiệm vụ ngày — lượt chủ đề không giữ chuỗi.');
+      break;
+    }
     case 'nghi': await open(); E.addPause(st, today, args[0], args[1] || args[0]); await save(); console.log(`🏖 Đã đặt nghỉ ${args[0]} → ${args[1] || args[0]} (không mất HP, không tính chuỗi).`); break;
     case 'play': await open(); await play(); break;
     case 'history': await history(); break;
-    default: console.log('Lệnh không rõ: ' + cmd + '\nDùng: status | quest | answer … | cau "…" | noi --xp N | boss | boss-answer --essay "…" … | nghi | play | log | check | history [--ai|--sai] [--n N] | init | seed | ping');
+    default: console.log('Lệnh không rõ: ' + cmd + '\nDùng: status | quest | answer … | cau "…" | noi --xp N | boss | boss-answer --essay "…" … | chude [id] | chude-answer … | nghi | play | log | check | history [--ai|--sai] [--n N] | init | seed | ping');
   }
 } catch (e) { console.log('⚠ ' + e.message); process.exitCode = 1; }
 

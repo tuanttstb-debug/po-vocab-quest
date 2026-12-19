@@ -16,11 +16,25 @@
     boxDays: [0, 1, 2, 4, 8, 16], // hộp 1..5 → số ngày tới lần ôn sau
     bossReadyBox: 3, bossReadyShare: 0.7, bossPass: 0.8, bossRetryDays: 2, bossMinTerms: 6,
     pauseMaxDays: 14,
+    topicStudyMax: 10, topicStudyNew: 5, // v2.4: lượt "Học chủ đề" — tối đa 10 thẻ, trong đó tối đa 5 thẻ mới
     xp: { right: 10, near: 5, wrong: -2, quest: 20, sentence: 20, sentenceAuto: 10, speak: 30, boss: 100 }
   };
   var TOPIC_NAME = 'Chuyên đề · Mô hình rủi ro & Cảnh báo sớm'; // kho stage 0 — luôn mở
   var TOPIC_BOSS = { name: 'Model Defense', minSeen: 30, readyShare: 0.7, maxItems: 30,
     prompt: 'Walk me through how you would build, validate and monitor an early warning model for corporate credit. Cover the target definition, data and features, model choice, how you set the alert threshold, and how you keep the model honest after go-live. (200–250 words)' };
+  // v2.4: nhóm chủ đề trong kho chuyên đề (RULES §1b) — theo dải id, không thêm cột Deck. Thẻ ngoài dải → nhóm "Thẻ khác".
+  var TOPIC_GROUPS = [
+    { id: 'tin-dung', part: 'Nhập môn', name: 'Tín dụng & nợ xấu', from: 'N-01', to: 'N-08', when: 'Tuần 0 · 21–22/12' },
+    { id: 'thong-ke', part: 'Nhập môn', name: 'Thống kê nền', from: 'N-09', to: 'N-20', when: 'Tuần 0 · 23–24/12' },
+    { id: 'hoc-may', part: 'Nhập môn', name: 'Học máy nền', from: 'N-21', to: 'N-25', when: 'Tuần 0 · 25/12' },
+    { id: 'van-hanh', part: 'Nhập môn', name: 'Vận hành cảnh báo', from: 'N-26', to: 'N-29', when: 'Tuần 0 · 25–26/12' },
+    { id: 'ews', part: 'Chuyên sâu', name: 'Dấu hiệu cảnh báo sớm', from: 'T-01', to: 'T-06', when: 'GĐ1 · ôn lại' },
+    { id: 'hoi-quy', part: 'Chuyên sâu', name: 'M2 · Hồi quy', from: 'T-07', to: 'T-12', when: 'Tuần 1 · 28/12' },
+    { id: 'logistic', part: 'Chuyên sâu', name: 'M3 · Logistic, WoE/IV & nhãn', from: 'T-13', to: 'T-24', when: 'Tuần 2 · 04/01' },
+    { id: 'danh-gia', part: 'Chuyên sâu', name: 'M4 · Đánh giá & ngưỡng', from: 'T-25', to: 'T-36', when: 'Tuần 3 · 11/01' },
+    { id: 'cay', part: 'Chuyên sâu', name: 'M5 · Cây, boosting & giải thích', from: 'T-37', to: 'T-42', when: 'Tuần 4 · 18/01' },
+    { id: 'theo-doi', part: 'Chuyên sâu', name: 'M6 · Theo dõi & quản trị', from: 'T-43', to: 'T-50', when: 'Tuần 5 · 25/01' }
+  ];
   var LEVELS = [
     { xp: 0, t: 'Intern' }, { xp: 150, t: 'Analyst' }, { xp: 400, t: 'Associate PO' },
     { xp: 800, t: 'Product Owner' }, { xp: 1300, t: 'Senior PO' }, { xp: 2000, t: 'Lead PO' },
@@ -357,6 +371,60 @@
       retryAfter: st.boss.retryAfter, needScore: Math.ceil(total * CFG.bossPass), needTerms: CFG.bossMinTerms };
   }
 
+  // ───────── học theo chủ đề (v2.4, RULES §1b) ─────────
+  function idKey(id) { var m = /^([A-Za-z]+)-?(\d+)$/.exec(String(id).trim()); return m ? { p: m[1].toUpperCase(), n: +m[2] } : null; }
+  function inRange(id, g) {
+    var k = idKey(id), a = idKey(g.from), b = idKey(g.to);
+    return !!(k && a && b && k.p === a.p && k.n >= a.n && k.n <= b.n);
+  }
+  function groupOf(card) { for (var i = 0; i < TOPIC_GROUPS.length; i++) if (inRange(card.id, TOPIC_GROUPS[i])) return TOPIC_GROUPS[i].id; return 'khac'; }
+  function groupCards(deck, gid) { return stageCards(deck, 0).filter(function (c) { return groupOf(c) === gid; }); }
+  // Tiến độ từng nhóm (thuần) — nhóm "Thẻ khác" chỉ hiện khi có thẻ ngoài dải.
+  function topicGroups(st, deck, today) {
+    var defs = TOPIC_GROUPS.concat([{ id: 'khac', part: 'Khác', name: 'Thẻ khác', when: '' }]);
+    return defs.map(function (g) {
+      var cs = groupCards(deck, g.id), seen = cs.filter(function (c) { return st.cards[c.id]; });
+      return { id: g.id, part: g.part, name: g.name, when: g.when, total: cs.length, seen: seen.length,
+        strong: seen.filter(function (c) { return st.cards[c.id].box >= CFG.bossReadyBox; }).length,
+        mastered: seen.filter(function (c) { return st.cards[c.id].box >= 5; }).length,
+        due: seen.filter(function (c) { return st.cards[c.id].due <= today; }).length };
+    }).filter(function (g) { return g.total > 0; });
+  }
+  function groupInfo(gid) { return TOPIC_GROUPS.filter(function (g) { return g.id === gid; })[0] || { id: 'khac', name: 'Thẻ khác' }; }
+  // Lượt học 1 chủ đề: thẻ tới hạn của nhóm trước → thẻ mới theo thứ tự kho (≤ topicStudyNew) → hết cả hai thì luyện thẻ hộp thấp nhất.
+  // Không tính là nhiệm vụ ngày (không chuỗi/HP/thưởng ngày), XP từng thẻ tính bình thường.
+  function startTopicStudy(st, deck, today, gid) {
+    settle(st, today);
+    var cs = groupCards(deck, gid);
+    if (!cs.length) throw new Error('Không có chủ đề "' + gid + '".');
+    var due = cs.filter(function (c) { var s = st.cards[c.id]; return s && s.due <= today; })
+      .sort(function (a, b) { var x = st.cards[a.id], y = st.cards[b.id]; return x.box - y.box || (x.due < y.due ? -1 : x.due > y.due ? 1 : 0); })
+      .slice(0, CFG.topicStudyMax);
+    var fresh = cs.filter(function (c) { return !st.cards[c.id]; }).slice(0, Math.min(CFG.topicStudyNew, CFG.topicStudyMax - due.length));
+    var picked, practice = false;
+    if (due.length || fresh.length) picked = seededShuffle(due, 'tp' + gid + today).concat(fresh);
+    else {
+      practice = true;
+      picked = seededShuffle(cs.slice().sort(function (a, b) { return st.cards[a.id].box - st.cards[b.id].box; }).slice(0, CFG.extraPractice), 'tp' + gid + today);
+    }
+    var g = groupInfo(gid);
+    st.pending = { mode: 'topic', group: gid, name: g.name, day: today, practice: practice, items: picked.map(function (c) { return makeItem(c, st.cards[c.id], 'daily'); }) };
+    return st.pending;
+  }
+  function answerTopic(st, deck, today, inputs) {
+    var q = st.pending;
+    if (!q || q.mode !== 'topic') throw new Error('Chưa mở lượt học chủ đề — chọn chủ đề trước.');
+    var before = level(st.xp).n, results = [], rewards = [];
+    q.items.forEach(function (it, i) { var r = gradeItem(deck, it, inputs[i] || ''); applyCard(st, it.id, r.result, today); results.push(r); });
+    var score = results.filter(function (r) { return r.result === 'right'; }).length;
+    logEv(st, today, 'Học chủ đề ' + q.name + ': ' + score + '/' + results.length + ' đúng');
+    st.pending = null; st.updatedAt = today;
+    var after = level(st.xp).n;
+    if (after > before) rewards.push('⬆ Lên cấp ' + after + ' — ' + level(st.xp).title);
+    var g = topicGroups(st, deck, today).filter(function (x) { return x.id === q.group; })[0];
+    return { results: results, score: score, total: results.length, group: q.group, name: q.name, rewards: rewards, progress: g };
+  }
+
   // ───────── nghỉ phép ─────────
   function addPause(st, today, from, to) {
     if (from < today) throw new Error('Chỉ đặt nghỉ từ hôm nay trở đi (không hồi tố).');
@@ -374,13 +442,15 @@
     if (info) { var late = diffDays(info.end, today); pace = late > 0 ? 'chậm ' + late + ' ngày so với nhịp' : 'đúng nhịp (đích ' + viDate(info.end) + ')'; }
     var dueToday = deck.cards.filter(function (c) { var s = st.cards[c.id]; return s && s.due <= today && c.stage <= st.stage; }).length;
     var tc = stageCards(deck, 0), topic = { name: TOPIC_NAME, total: tc.length,
-      seen: tc.filter(function (c) { return st.cards[c.id]; }).length, strong: tc.filter(function (c) { return st.cards[c.id] && st.cards[c.id].box >= 3; }).length };
+      seen: tc.filter(function (c) { return st.cards[c.id]; }).length, strong: tc.filter(function (c) { return st.cards[c.id] && st.cards[c.id].box >= 3; }).length,
+      groups: topicGroups(st, deck, today) };
     return { topic: topic, backlog: dueToday > CFG.backlogAt, level: lv, hp: st.hp, streak: st.streak, bestStreak: st.bestStreak, shields: st.shields, revive: st.revive,
       stage: st.stage, stageInfo: info, pace: pace, seen: cards.length, mastered: mastered, total: deck.cards.length,
       dueToday: dueToday, doneToday: st.doneDays.indexOf(today) >= 0, boss: bossStatus(st, deck), topicBoss: topicBossStatus(st, deck), cleared: st.cleared };
   }
 
-  return { CFG: CFG, LEVELS: LEVELS, TOPIC_NAME: TOPIC_NAME, TOPIC_BOSS: TOPIC_BOSS, questPlan: questPlan, topicBossStatus: topicBossStatus, startTopicBoss: startTopicBoss, parseDeck: parseDeck, buildDeck: buildDeck, tsvToRows: tsvToRows, stagesToRows: stagesToRows, STAGE_COLS: STAGE_COLS, stageCards: stageCards, stageInfo: stageInfo, norm: norm, grade: grade,
+  return { CFG: CFG, LEVELS: LEVELS, TOPIC_NAME: TOPIC_NAME, TOPIC_BOSS: TOPIC_BOSS, TOPIC_GROUPS: TOPIC_GROUPS, topicGroups: topicGroups, groupOf: groupOf,
+    startTopicStudy: startTopicStudy, answerTopic: answerTopic, questPlan: questPlan, topicBossStatus: topicBossStatus, startTopicBoss: startTopicBoss, parseDeck: parseDeck, buildDeck: buildDeck, tsvToRows: tsvToRows, stagesToRows: stagesToRows, STAGE_COLS: STAGE_COLS, stageCards: stageCards, stageInfo: stageInfo, norm: norm, grade: grade,
     gradeItem: gradeItem, newState: newState, level: level, settle: settle, buildQuest: buildQuest, answerQuest: answerQuest,
     termsUsed: termsUsed, bonus: bonus, bossStatus: bossStatus, startBoss: startBoss, answerBoss: answerBoss, addPause: addPause,
     summary: summary, addDays: addDays, diffDays: diffDays, localToday: localToday, viDate: viDate, plainExample: plainExample };

@@ -12,9 +12,28 @@
 | **Tồn thẻ** (từ v2.2) | thẻ tới hạn > 20 → nhiệm vụ ngày chỉ 2 thẻ mới của chặng + 1 thẻ chuyên đề (gỡ tồn trước, học mới sau) |
 | **Ôn thêm** (từ v2.2) | đã xong nhiệm vụ hôm nay → nút "Ôn thêm": tối đa 10 thẻ **tới hạn** (quá hạn lâu + hộp thấp trước), **không thêm thẻ mới**, bấm lại bao nhiêu lượt cũng được. XP từng thẻ tính bình thường; không cộng thưởng ngày/chuỗi lần nữa. Hết thẻ tới hạn → luyện 5 thẻ hộp thấp nhất |
 | **Chuyên đề** (từ v2.2) | kho riêng `stage = 0` "Mô hình rủi ro & Cảnh báo sớm" (khái niệm + thuật ngữ EN cho phỏng vấn; từ 19/12 có 29 thẻ **nhập môn** N-xx ra trước 50 thẻ T-xx) — luôn mở, **2 thẻ mới/ngày** theo thứ tự kho (khớp lịch học M2→M6), ôn theo Leitner như thẻ thường, dùng được trong câu thật. Boss riêng "Model Defense" (§5b), không tính điều kiện mở boss chặng |
+| **Học theo chủ đề** (từ v2.4) | khối Chuyên đề chia **10 chủ đề** (§1b), bấm 1 chủ đề → lượt riêng tối đa **10 thẻ** của chủ đề đó: thẻ tới hạn trước → thẻ mới theo thứ tự kho (tối đa **5**) → hết cả hai thì luyện 5 thẻ hộp thấp nhất. XP từng thẻ + lịch Leitner tính bình thường; **không** thay nhiệm vụ ngày (không chuỗi/HP/thưởng ngày, không câu thật). Nhiệm vụ ngày vẫn rải 2 thẻ chuyên đề theo thứ tự kho, bỏ qua thẻ đã học qua chủ đề |
 | Dạng bài | 🆕 gõ lại (thẻ mới) · 🔁 nghĩa Việt → gõ cụm Anh (hộp 1–2 gợi ý đủ ký tự, hộp 3+ chỉ chữ đầu) · ✍ điền vào câu ví dụ (hộp 3+) |
 | Chấm | bỏ qua hoa/thường, mạo từ a/an/the, gạch nối · sai ≤1 ký tự (≤2 với cụm ≥10 ký tự) = **gần đúng** |
 | Câu thật | 1–2 câu về việc hôm nay dùng ≥ 2 từ của kho · 1 lần/ngày |
+
+### 1b. Chủ đề trong kho chuyên đề (từ v2.4, 19/12/2026)
+Chia theo **dải id** (không thêm cột Deck) — sửa ở `TOPIC_GROUPS` trong `docs/engine.js`. Thẻ stage 0 nằm ngoài mọi dải → nhóm "Thẻ khác" (chỉ hiện khi có).
+| Phần | Chủ đề | Dải id | Lịch `/hoc` |
+|---|---|---|---|
+| Nhập môn | Tín dụng & nợ xấu | N-01…N-08 | Tuần 0 · 21–22/12 |
+| Nhập môn | Thống kê nền | N-09…N-20 | Tuần 0 · 23–24/12 |
+| Nhập môn | Học máy nền | N-21…N-25 | Tuần 0 · 25/12 |
+| Nhập môn | Vận hành cảnh báo | N-26…N-29 | Tuần 0 · 25–26/12 |
+| Chuyên sâu | Dấu hiệu cảnh báo sớm | T-01…T-06 | GĐ1 · ôn lại |
+| Chuyên sâu | M2 · Hồi quy | T-07…T-12 | Tuần 1 · 28/12 |
+| Chuyên sâu | M3 · Logistic, WoE/IV & nhãn | T-13…T-24 | Tuần 2 · 04/01 |
+| Chuyên sâu | M4 · Đánh giá & ngưỡng | T-25…T-36 | Tuần 3 · 11/01 |
+| Chuyên sâu | M5 · Cây, boosting & giải thích | T-37…T-42 | Tuần 4 · 18/01 |
+| Chuyên sâu | M6 · Theo dõi & quản trị | T-43…T-50 | Tuần 5 · 25/01 |
+- Mọi chủ đề **luôn mở** (nhảy thẳng vào M4 cũng được). Chủ đề đầu tiên còn thẻ chưa học được đánh dấu **"Theo lịch"** (đúng chỗ nhiệm vụ ngày đang rải).
+- Mỗi dòng hiện: đã học / tổng · thanh 2 lớp (đã học · thuộc hộp 3+) · số thẻ tới hạn của chủ đề.
+- Lịch sử: lượt chủ đề ghi tab History loại `quest`, cột stage = "Chủ đề · <tên>". CLI: `node cli.mjs chude` (danh sách) · `chude <id>` (mở lượt) · `chude-answer …`.
 
 ## 2. Lịch ôn (Leitner 5 hộp)
 | Kết quả | Hộp | Ôn lại sau |
