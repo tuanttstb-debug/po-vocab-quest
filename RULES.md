@@ -11,7 +11,7 @@
 | Hết thẻ tới hạn + hết thẻ mới | luyện thêm 5 thẻ hộp thấp nhất (vẫn tính giữ chuỗi) |
 | **Tồn thẻ** (từ v2.2) | thẻ tới hạn > 20 → nhiệm vụ ngày chỉ 2 thẻ mới của chặng + 1 thẻ chuyên đề (gỡ tồn trước, học mới sau) |
 | **Ôn thêm** (từ v2.2) | đã xong nhiệm vụ hôm nay → nút "Ôn thêm": tối đa 10 thẻ **tới hạn** (quá hạn lâu + hộp thấp trước), **không thêm thẻ mới**, bấm lại bao nhiêu lượt cũng được. XP từng thẻ tính bình thường; không cộng thưởng ngày/chuỗi lần nữa. Hết thẻ tới hạn → luyện 5 thẻ hộp thấp nhất |
-| **Chuyên đề** (từ v2.2) | kho riêng `stage = 0` "Mô hình rủi ro & Cảnh báo sớm" (khái niệm + thuật ngữ EN cho phỏng vấn) — luôn mở, **2 thẻ mới/ngày** theo thứ tự kho (khớp lịch học M2→M6), ôn theo Leitner như thẻ thường, dùng được trong câu thật. Boss riêng "Model Defense" (§5b), không tính điều kiện mở boss chặng |
+| **Chuyên đề** (từ v2.2) | kho riêng `stage = 0` "Mô hình rủi ro & Cảnh báo sớm" (khái niệm + thuật ngữ EN cho phỏng vấn; từ 19/12 có 29 thẻ **nhập môn** N-xx ra trước 50 thẻ T-xx) — luôn mở, **2 thẻ mới/ngày** theo thứ tự kho (khớp lịch học M2→M6), ôn theo Leitner như thẻ thường, dùng được trong câu thật. Boss riêng "Model Defense" (§5b), không tính điều kiện mở boss chặng |
 | Dạng bài | 🆕 gõ lại (thẻ mới) · 🔁 nghĩa Việt → gõ cụm Anh (hộp 1–2 gợi ý đủ ký tự, hộp 3+ chỉ chữ đầu) · ✍ điền vào câu ví dụ (hộp 3+) |
 | Chấm | bỏ qua hoa/thường, mạo từ a/an/the, gạch nối · sai ≤1 ký tự (≤2 với cụm ≥10 ký tự) = **gần đúng** |
 | Câu thật | 1–2 câu về việc hôm nay dùng ≥ 2 từ của kho · 1 lần/ngày |

@@ -248,6 +248,36 @@ S8-27	8	deal-breaker	điều kiện tiên quyết (thiếu là hủy)	Data resid
 S8-28	8	memorandum of understanding|mou	biên bản ghi nhớ (MoU)	We signed a [[memorandum of understanding]] with the fintech partner.	
 S8-29	8	leverage	tận dụng (làm đòn bẩy)	I'd [[leverage]] my lending background to speed up discovery.
 S8-30	8	in a nutshell	tóm gọn lại	[[In a nutshell]], I build products that remove manual work.
+# ── Chuyên đề (stage 0) · NHẬP MÔN — học TRƯỚC: tín dụng & nợ xấu · thống kê nền · học máy nền · vận hành cảnh báo
+N-01	0	repayment capacity	khả năng trả nợ — dòng tiền KH tạo ra có đủ trả gốc lãi không; suy giảm = gốc của rủi ro tín dụng	Falling sales proceeds tell us the [[repayment capacity]] is weakening.	credit risk (rủi ro tín dụng) đã có ở chặng 4 — đây là thứ nó đo.
+N-02	0	default	vỡ nợ — KH không trả được nợ theo cam kết (thường: quá hạn từ 90 ngày)	We define [[default]] as 90 or more days past due.	Động từ: to default on a loan. Danh từ 'a default'.
+N-03	0	days past due	số ngày quá hạn (DPD) — đếm từ ngày đến hạn mà KH chưa trả	The customer is now 45 [[days past due]].	Viết tắt DPD: 30+ DPD, 90+ DPD. Đây là chỉ báo TRỄ.
+N-04	0	bad debt	nợ xấu — ở Việt Nam là nợ nhóm 3–5 (thuật ngữ chuẩn: NPL)	Our goal is to act months before a loan turns into [[bad debt]].	NPL ratio = tỷ lệ nợ xấu (NPL đã có ở chặng 4).
+N-05	0	loan classification	phân loại nợ — xếp khoản vay vào nhóm 1–5 theo số ngày quá hạn và đánh giá định tính	Under local [[loan classification]] rules, group 3 and above count as bad debt.	Nhóm 1 đủ tiêu chuẩn · 2 cần chú ý · 3 dưới tiêu chuẩn · 4 nghi ngờ · 5 có khả năng mất vốn.
+N-06	0	exposure|credit exposure	dư nợ rủi ro — số tiền ngân hàng có thể mất nếu KH vỡ nợ	Our total [[exposure]] to this customer group is high, so we watch it monthly.	EAD = exposure at default.
+N-07	0	covenant	cam kết tín dụng — điều kiện KH phải duy trì trong hợp đồng (tỷ lệ tài chính, dòng tiền về...)	A [[covenant]] breach is an early warning signal in itself.	breach a covenant = vi phạm cam kết.
+N-08	0	post disbursement monitoring|loan monitoring	giám sát sau giải ngân (kiểm tra sau vay) — theo dõi KH dùng vốn và trả nợ ra sao	Most early warning work happens during [[post-disbursement monitoring]].	disbursement = giải ngân.
+N-09	0	mean|average	trung bình cộng — tổng chia số lượng	The [[mean]] is pulled up by a few very large customers.	Dễ bị vài giá trị cực lớn kéo lệch.
+N-10	0	median	trung vị — giá trị nằm giữa khi xếp từ nhỏ đến lớn	We report the [[median]] because revenue is highly skewed.	skewed = lệch (đuôi dài một phía).
+N-11	0	distribution	phân phối — các giá trị trải ra thế nào (tập trung, lệch, đuôi dài)	Always look at the [[distribution]] before you pick a threshold.	
+N-12	0	percentile	phân vị — p90 nghĩa là 90% giá trị nhỏ hơn mức đó	We tested thresholds at the 90th [[percentile]] of normal customers.	Demo GĐ1 thử ngưỡng p80 / p90 / p95.
+N-13	0	standard deviation	độ lệch chuẩn — mức các giá trị phân tán quanh trung bình	A drop of two [[standard deviations]] is unusual for this customer.	Viết tắt SD; phương sai = variance.
+N-14	0	outlier	giá trị ngoại lai — khác hẳn phần còn lại	One [[outlier]] can distort the whole average.	Xử lý: kiểm tra lỗi dữ liệu trước, rồi mới quyết giữ/cắt.
+N-15	0	correlation	tương quan — hai biến cùng tăng/giảm theo nhau (từ −1 đến 1)	High [[correlation]] between two indicators means they carry the same information.	
+N-16	0	causation	quan hệ nhân quả — biến này GÂY RA biến kia	Correlation does not imply [[causation]].	Câu cửa miệng khi phản biện số liệu.
+N-17	0	bad rate|default rate	tỷ lệ xấu — % KH thành nợ xấu trong một nhóm	The overall [[bad rate]] in our sample is about eight percent.	Tỷ lệ nền (base rate) thấp → mẫu mất cân bằng, phải cẩn thận khi đánh giá.
+N-18	0	missing value|missing data	giá trị thiếu — ô không có dữ liệu	We never fill a [[missing value]] with zero by default.	Thiếu ≠ bằng 0: thiếu lịch sử thì để trống (luật GĐ1).
+N-19	0	seasonality	tính mùa vụ — số liệu lên xuống theo chu kỳ trong năm (Tết, quý, mùa xây dựng)	Compare year-on-year to remove [[seasonality]] from sales proceeds.	month-on-month (chặng 2) dễ bị mùa vụ đánh lừa.
+N-20	0	rolling window	cửa sổ trượt — ví dụ cộng 3 tháng gần nhất, mỗi tháng trượt thêm 1	Each indicator uses a three-month [[rolling window]].	Các chỉ báo GĐ1 dùng cửa sổ 3T.
+N-21	0	supervised learning	học có giám sát — mô hình học từ dữ liệu đã biết kết quả đúng	Default prediction is a classic [[supervised learning]] problem.	Ngược lại: unsupervised learning (không có nhãn, vd gom cụm).
+N-22	0	label	nhãn — kết quả đã biết (xấu/tốt) để mô hình học theo	Without a reliable [[label]], no model can learn anything useful.	Nhãn GĐ1 = danh sách KH nợ xấu + tháng phát sinh.
+N-23	0	training set	tập huấn luyện — phần dữ liệu cho mô hình học (phần còn lại để kiểm tra: test set)	We fit the model on the [[training set]] and judge it on the test set.	Không bao giờ chấm mô hình trên chính dữ liệu nó đã học.
+N-24	0	classification	phân loại — dự đoán NHÓM (xấu/tốt); khác regression dự đoán CON SỐ	Early warning is mainly a [[classification]] task.	
+N-25	0	rule based|rule based approach	dựa trên luật — chuyên gia đặt điều kiện cứng (nếu… thì cảnh báo), chưa cần mô hình	We started with a [[rule-based]] approach before any machine learning.	GĐ1 = luật + ngưỡng; GĐ3+ mới là mô hình.
+N-26	0	alert fatigue	nhờn cảnh báo — báo quá nhiều, cán bộ bỏ qua cả cảnh báo thật	Too many weak alerts lead to [[alert fatigue]] in the branches.	Vì vậy ngưỡng phải tính theo năng lực xử lý; lagging/leading indicator đã có ở chặng 6.
+N-27	0	threshold	ngưỡng — mức mà vượt qua thì phát cảnh báo	When the ratio crosses the [[threshold]], an alert goes to the relationship manager.	Động từ đi kèm: cross / breach / exceed a threshold.
+N-28	0	escalation	nâng cấp xử lý — chuyển cảnh báo nghiêm trọng lên cấp cao hơn	Severe alerts follow an [[escalation]] path to the credit committee.	escalate an issue = báo lên trên.
+N-29	0	segment|customer segment	phân khúc — nhóm KH giống nhau (ngành, quy mô, loại hình) để đặt ngưỡng riêng	Each [[segment]] gets its own threshold because trading firms behave unlike manufacturers.	segmentation = việc phân khúc.
 # ── Chuyên đề (stage 0) · Mô hình rủi ro & Cảnh báo sớm — 50 thẻ theo lịch học M2→M6, 2 thẻ mới/ngày
 T-01	0	early warning signal|early warning indicator	tín hiệu cảnh báo sớm — dấu hiệu KH có thể suy giảm khả năng trả nợ, phát hiện trước khi quá hạn	Our strongest [[early warning signal]] was a sharp drop in sales proceeds.	Cả hệ thống gọi là early warning system (EWS); từng dấu hiệu là signal/indicator.
 T-02	0	evergreening|loan evergreening	đảo nợ — giải ngân khoản mới để trả khoản cũ, che giấu khó khăn thật của KH	Repeated rollovers right before maturity can be a sign of [[evergreening]].	Trung tính hơn: debt rollover. Evergreening mang nghĩa tiêu cực.

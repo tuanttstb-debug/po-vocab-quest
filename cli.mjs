@@ -4,7 +4,7 @@
 // Lệnh: status | quest | answer <đ1> … | cau "<câu>" [--xp N] | noi --xp N | boss | boss-answer --essay "<bài>" <đ1> … |
 //       boss --topic (boss chuyên đề Model Defense, RULES §5b) | nghi <YYYY-MM-DD> [<YYYY-MM-DD>] | play | log | check
 //       history [--ai | --sai] [--n 10] (xem lại phiên trước: câu viết + nhận xét AI · thẻ hay sai)
-//       init (đặt mã khoá lần đầu) | seed [--force] (nạp seed/ lên tab Deck + Stages) | seed-add (chỉ thêm thẻ id mới, giữ Deck đang có) | ping
+//       init (đặt mã khoá lần đầu) | seed [--force] (nạp seed/ lên tab Deck + Stages) | seed-add [--before <id>] (chỉ thêm thẻ id mới, giữ Deck đang có) | ping
 // Đáp án/câu có dấu nháy → --file <tệp> (mỗi dòng 1 đáp án) · --essay-file <tệp>. Thử nghiệm: PVQ_API=http://localhost:8787/api (server test/serve.mjs).
 import { createRequire } from 'node:module';
 import { readFileSync, existsSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -22,7 +22,7 @@ let args = process.argv.slice(2);
 const opt = (name) => { const i = args.indexOf(name); if (i < 0) return null; const v = args[i + 1]; args.splice(i, 2); return v; };
 const flag = (name) => { const i = args.indexOf(name); if (i < 0) return false; args.splice(i, 1); return true; };
 const today = E.localToday();
-const fileArg = opt('--file'), essayFile = opt('--essay-file'), xpArg = opt('--xp'), nArg = opt('--n'), force = flag('--force'), topicFlag = flag('--topic');
+const fileArg = opt('--file'), essayFile = opt('--essay-file'), xpArg = opt('--xp'), nArg = opt('--n'), force = flag('--force'), topicFlag = flag('--topic'), beforeId = opt('--before');
 const cmd = args.shift() || 'status';
 if (fileArg) args = readFileSync(fileArg, 'utf8').replace(/\r/g, '').replace(/\n$/, '').split('\n');
 if (essayFile) { const t = readFileSync(essayFile, 'utf8'); if (cmd === 'cau') args = [t]; else args.push('--essay', t); }
@@ -117,7 +117,10 @@ ${v.summary}`);
       const r = await api('load'), have = new Set((r.deck || []).map((x) => String(x[0]).trim()));
       const add = E.tsvToRows(readFileSync(join(HERE, 'seed/deck.tsv'), 'utf8')).filter((x) => x[0].trim() && !have.has(x[0].trim()));
       if (!add.length) { console.log('Sheet đã có đủ thẻ trong seed — không thêm gì.'); break; }
-      const merged = (r.deck || []).concat(add), chk = E.buildDeck(merged, r.stages || []);
+      // --before <id>: chèn khối thẻ mới ngay trước dòng có id đó (thứ tự dòng = thứ tự ra thẻ mới), mặc định nối cuối
+      const cur = r.deck || [], at = beforeId ? cur.findIndex((x) => String(x[0]).trim() === beforeId) : -1;
+      if (beforeId && at < 0) throw new Error('Không thấy id ' + beforeId + ' trên Sheet — dừng, chưa ghi.');
+      const merged = at < 0 ? cur.concat(add) : cur.slice(0, at).concat(add, cur.slice(at)), chk = E.buildDeck(merged, r.stages || []);
       if (chk.errors.length) throw new Error('Kho sau khi gộp có lỗi — dừng, chưa ghi:\n- ' + chk.errors.slice(0, 10).join('\n- '));
       const bdir = join(HERE, '.backup'); mkdirSync(bdir, { recursive: true });
       const bfile = join(bdir, `deck-${today}-${Date.now()}.json`); writeFileSync(bfile, JSON.stringify({ deck: r.deck, stages: r.stages }, null, 1));

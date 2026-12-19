@@ -59,7 +59,7 @@ with sync_playwright() as p:
     pg.fill('#tokenIn', TOKEN); pg.click('#loginBtn'); pg.wait_for_selector('#btnQuest', timeout=15000)
     pg.wait_for_selector('.sync.ok span:has-text("Đã lưu")', timeout=10000)
     pg.screenshot(path=os.path.join(OUT, '02-home-new.png'), full_page=True)
-    ok('0/290' in pg.inner_text('.ring') or '0' in pg.inner_text('.ring'), 'hero hiển thị 0/290 thẻ')
+    ok('0/319' in pg.inner_text('.ring') or '0' in pg.inner_text('.ring'), 'hero hiển thị 0/319 thẻ')
     ok(no_hscroll(pg), 'desktop không tràn ngang')
     pg.click('#btnQuest')
     n = play_round(pg, shots='03-quest')

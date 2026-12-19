@@ -13,9 +13,9 @@ let pass = 0; const t = (name, fn) => { fn(); pass++; console.log('PASS', name);
 const answerOf = (it) => { const c = deck.byId[it.id]; return it.type === 'cloze' ? c.cloze : c.terms[0]; };
 const playDay = (st, day, ok = true) => { const { quest } = E.buildQuest(st, deck, day); return E.answerQuest(st, deck, day, quest.items.map((it) => ok ? answerOf(it) : 'zzz')); };
 
-t('kho từ: 240 thẻ chặng (8 × 30) + 50 thẻ chuyên đề, 0 lỗi, không trùng term', () => {
+t('kho từ: 240 thẻ chặng (8 × 30) + 79 thẻ chuyên đề (29 nhập môn + 50), 0 lỗi, không trùng term', () => {
   assert.equal(deck.errors.length, 0, deck.errors.join('\n'));
-  assert.equal(deck.cards.length, 290); assert.equal(E.stageCards(deck, 0).length, 50);
+  assert.equal(deck.cards.length, 319); assert.equal(E.stageCards(deck, 0).length, 79); assert.equal(E.stageCards(deck, 0)[0].id, 'N-01'); assert.equal(E.stageCards(deck, 0)[29].id, 'T-01');
   for (let s = 1; s <= 8; s++) assert.equal(E.stageCards(deck, s).length, 30, 'chặng ' + s);
   const seen = new Set(); deck.cards.forEach((c) => { const k = E.norm(c.terms[0]); assert.ok(!seen.has(k), 'trùng ' + k); seen.add(k); });
 });
@@ -31,7 +31,7 @@ t('ngày 1: 5 thẻ mới chặng + 2 chuyên đề, đúng hết → hộp 1, +
   const st = E.newState('2026-12-03');
   const r = playDay(st, '2026-12-03');
   assert.equal(r.total, 7); assert.equal(r.score, 7);
-  assert.ok(st.cards['T-01'] && st.cards['T-02'] && !st.cards['T-03'], 'chuyên đề theo thứ tự kho');
+  assert.ok(st.cards['N-01'] && st.cards['N-02'] && !st.cards['N-03'], 'chuyên đề theo thứ tự kho: nhập môn trước');
   assert.equal(st.xp, 7 * 10 + 20); assert.equal(st.streak, 1);
   Object.values(st.cards).forEach((c) => { assert.equal(c.box, 1); assert.equal(c.due, '2026-12-04'); });
 });
@@ -121,7 +121,7 @@ t('tồn 52 thẻ: lượt đầu 10 ôn + 2 mới + 1 chuyên đề; ôn thêm 
 t('chuyên đề: không chặn/không tính boss chặng; summary đếm riêng', () => {
   const st = E.newState('2026-12-03'); playDay(st, '2026-12-03');
   const s = E.summary(st, deck, '2026-12-03');
-  assert.equal(s.topic.total, 50); assert.equal(s.topic.seen, 2); assert.equal(s.boss.total, 30);
+  assert.equal(s.topic.total, 79); assert.equal(s.topic.seen, 2); assert.equal(s.boss.total, 30);
   assert.equal(E.bossStatus(st, deck).seen, 5);
 });
 t('kho Sheet: stage 0 hợp lệ, stage chữ báo lỗi', () => {

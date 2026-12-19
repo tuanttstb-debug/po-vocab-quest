@@ -24,7 +24,7 @@ python -I -X utf8 test/browser.py         # Playwright + Chrome: 375/768/1366, s
 
 ## Thêm thẻ vào kho đang chạy
 Thêm dòng vào `seed/deck.tsv` (id mới) → `node test/core.mjs` → `node cli.mjs seed-add`: chỉ thêm id chưa có, giữ nguyên Deck/phần thưởng/tiến độ trên Sheet, sao lưu Deck cũ vào `.backup/` (gitignore).
-`stage = 0` = **chuyên đề** (luôn mở, 2 thẻ mới/ngày, boss riêng "Model Defense" — RULES §5b, CLI `boss --topic`) — hiện là "Mô hình rủi ro & Cảnh báo sớm" (T-01…T-50).
+`stage = 0` = **chuyên đề** (luôn mở, 2 thẻ mới/ngày, boss riêng "Model Defense" — RULES §5b, CLI `boss --topic`) — hiện là "Mô hình rủi ro & Cảnh báo sớm": **N-01…N-29 nhập môn** (tín dụng & nợ xấu · thống kê nền · học máy nền · vận hành cảnh báo) rồi T-01…T-50. Thứ tự dòng = thứ tự ra thẻ mới → thêm khối lên trước dùng `seed-add --before <id>`.
 
 ## Cài lần đầu
 1. `clasp create --type sheets --rootDir gas` → `clasp push` → `clasp deploy` → dán link `/exec` vào `docs/config.js`.
