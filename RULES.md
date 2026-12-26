@@ -87,3 +87,9 @@ Bảng 8 chặng + đề boss ở tab Stages (hạt giống `seed/stages.json`).
 - Web: nút 🕘 trên thanh trên hoặc thẻ "Ôn lại phiên trước" → lọc **Tất cả · Câu viết & AI · Thẻ hay sai**. **Tự kiểm tra**: che bản sửa + bản viết tốt hơn — đọc lại câu cũ, tự sửa trong đầu, rồi bấm "Đã nhớ lại — hiện bản sửa".
 - CLI / `/eng`: `node cli.mjs history [--ai | --sai] [--n 10]`. Lệnh `review` (kiểm AI) không ghi lịch sử. Chỉ để xem lại — không đổi XP/HP/luật.
 - Phiên trước 04/12/2026 không có dữ liệu (bản cũ chưa lưu câu + nhận xét).
+
+## 8. Buổi học (từ v2.5, 26/12/2026)
+- Thẻ đầu trang chính → 3 bước: **Khái niệm** (hình kéo thả) → **Tự giải thích** (3 câu) → **Bài nhỏ** → Nộp. Link thẳng: `#hoc/<id>`.
+- Đáp án mẫu chỉ hiện sau khi nộp. Bài làm dở giữ trên máy đang dùng; bài đã nộp ghi tab `History` (kind = `lesson`), xem lại ở Lịch sử học.
+- Không cộng/trừ XP, HP, chuỗi. "Làm lại từ đầu" rồi nộp = thêm 1 mục mới, không ghi đè mục cũ.
+- Nội dung ở `docs/lessons.js` (repo công khai → chỉ kiến thức chung + dữ liệu giả lập). Đọc bài nộp: `node cli.mjs buoi [<id>] [--n 1]` (chỉ đọc).

@@ -4,6 +4,7 @@
 // Lệnh: status | quest | answer <đ1> … | cau "<câu>" [--xp N] | noi --xp N | boss | boss-answer --essay "<bài>" <đ1> … |
 //       boss --topic (boss chuyên đề Model Defense, RULES §5b) | nghi <YYYY-MM-DD> [<YYYY-MM-DD>] | play | log | check
 //       history [--ai | --sai] [--n 10] (xem lại phiên trước: câu viết + nhận xét AI · thẻ hay sai)
+//       buoi [<id>] [--n 1] (bài đã nộp của buổi học trên web — chỉ đọc)
 //       init (đặt mã khoá lần đầu) | seed [--force] (nạp seed/ lên tab Deck + Stages) | seed-add [--before <id>] (chỉ thêm thẻ id mới, giữ Deck đang có) | ping
 // Đáp án/câu có dấu nháy → --file <tệp> (mỗi dòng 1 đáp án) · --essay-file <tệp>. Thử nghiệm: PVQ_API=http://localhost:8787/api (server test/serve.mjs).
 import { createRequire } from 'node:module';
@@ -199,7 +200,17 @@ ${v.summary}`);
     case 'nghi': await open(); E.addPause(st, today, args[0], args[1] || args[0]); await save(); console.log(`🏖 Đã đặt nghỉ ${args[0]} → ${args[1] || args[0]} (không mất HP, không tính chuỗi).`); break;
     case 'play': await open(); await play(); break;
     case 'history': await history(); break;
-    default: console.log('Lệnh không rõ: ' + cmd + '\nDùng: status | quest | answer … | cau "…" | noi --xp N | boss | boss-answer --essay "…" … | chude [id] | chude-answer … | nghi | play | log | check | history [--ai|--sai] [--n N] | init | seed | ping');
+    case 'buoi': { // v2.5: đọc bài đã nộp của buổi học (chỉ đọc, không quyết toán ngày) — /hoc dùng để chấm
+      const r = await api('history', { kind: 'lesson', limit: 100 });
+      const list = r.items.filter((x) => !args[0] || x.data.lesson === args[0]).slice(0, +(nArg || 1));
+      if (!list.length) console.log('(chưa có bài nộp' + (args[0] ? ' cho ' + args[0] : '') + ')');
+      for (const it of list) {
+        console.log(`\n📘 ${it.data.lesson} · ${it.stage} · nộp ${it.time} · câu máy chấm ${it.score}`);
+        for (const x of it.data.answers || []) console.log(`  [${x.id}] ${x.q}\n     → ${x.a || '(bỏ trống)'}${x.ok === null ? '' : x.ok ? '  ✅' : '  ❌'}`);
+      }
+      break;
+    }
+    default: console.log('Lệnh không rõ: ' + cmd + '\nDùng: status | quest | answer … | cau "…" | noi --xp N | boss | boss-answer --essay "…" … | chude [id] | chude-answer … | nghi | play | log | check | history [--ai|--sai] [--n N] | buoi [id] [--n N] | init | seed | ping');
   }
 } catch (e) { console.log('⚠ ' + e.message); process.exitCode = 1; }
 
@@ -230,6 +241,7 @@ async function history() {
       console.log(`\n${E.viDate(it.day)} · ${it.kind === 'quest' ? 'Nhiệm vụ' : 'Boss trắc nghiệm'} ${it.score} đúng` + (miss.length ? ` · sai: ${miss.join(', ')}` : ''));
       continue;
     }
+    if (it.kind === 'lesson') { console.log(`\n${E.viDate(it.day)} · Buổi học ${it.stage} · ${it.score} (chi tiết: buoi ${it.data.lesson})`); continue; }
     const v = it.data.review || {};
     console.log(`\n${E.viDate(it.day)} · ${it.kind === 'boss' ? 'Bài boss' : 'Câu thật'} · AI ${v.score}/20${v.rubric ? ` (ND ${v.rubric.content} · CT ${v.rubric.structure} · NN ${v.rubric.language} · TP ${v.rubric.impact})` : ''}`);
     console.log(`  ✍ ${it.text}`);

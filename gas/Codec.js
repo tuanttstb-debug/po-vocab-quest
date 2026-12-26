@@ -2,7 +2,8 @@
  * Tab Player: [key, value] — số/chuỗi để nguyên, mảng/đối tượng lưu JSON.
  * Tab Progress: [id, box, due, seen, right, wrong, last] — 1 dòng/thẻ đã học.
  * Tab History: 1 dòng/phiên để xem lại & ôn tập — kind: quest (nhiệm vụ ngày) · boss-quiz (30 câu boss) · sentence (câu thật + nhận xét AI) · boss (bài viết boss + nhận xét AI).
- *   data (JSON): quest/boss-quiz → { items: [[id, result, input], …] } · sentence/boss → { review, words, prompt, model }. */
+ *   data (JSON): quest/boss-quiz → { items: [[id, result, input], …] } · sentence/boss → { review, words, prompt, model }
+ *   · lesson (buổi học, bản 1.3) → { lesson, answers: [{ id, q, a, ok }] }, ok = null khi câu tự viết. */
 var PVQ_TABS = {
   Deck: ['id', 'stage', 'term', 'vi', 'example', 'note'],
   Stages: ['id', 'name', 'start', 'end', 'roadmap', 'boss', 'reward'],
@@ -11,7 +12,7 @@ var PVQ_TABS = {
   Log: ['time', 'day', 'kind', 'detail'],
   History: ['time', 'day', 'kind', 'stage', 'score', 'text', 'data']
 };
-var PVQ_HIST_KINDS = ['quest', 'boss-quiz', 'sentence', 'boss'];
+var PVQ_HIST_KINDS = ['quest', 'boss-quiz', 'sentence', 'boss', 'lesson'];
 var PVQ_HIST_MAXDATA = 45000; // ô Google Sheet tối đa 50.000 ký tự
 
 /** Mục lịch sử (từ client hoặc server) → dòng Sheet. Trả null nếu không hợp lệ. Thuần. */
@@ -22,6 +23,12 @@ function pvqHistRow(e, nowIso) {
   if (e.kind === 'quest' || e.kind === 'boss-quiz') {
     if (!Array.isArray(e.items) || !e.items.length) return null;
     data.items = e.items.slice(0, 60).map(function (x) { return [String(x[0] || '').slice(0, 40), ['right', 'near', 'wrong'].indexOf(x[1]) >= 0 ? x[1] : 'wrong', String(x[2] == null ? '' : x[2]).slice(0, 120)]; });
+  } else if (e.kind === 'lesson') {
+    if (!e.lesson || !Array.isArray(e.answers) || !e.answers.length) return null;
+    data = { lesson: String(e.lesson).slice(0, 40), answers: e.answers.slice(0, 20).map(function (x) {
+      x = x || {};
+      return { id: String(x.id || '').slice(0, 20), q: String(x.q || '').slice(0, 300), a: String(x.a == null ? '' : x.a).slice(0, 1500), ok: typeof x.ok === 'boolean' ? x.ok : null };
+    }) };
   } else {
     if (!e.review || !String(e.text || '').trim()) return null;
     data = { review: e.review, words: (e.words || []).slice(0, 40), prompt: String(e.prompt || '').slice(0, 600), model: String(e.model || '') };
@@ -40,7 +47,7 @@ function pvqHistParse(r) {
 }
 var PVQ_NUM_KEYS = ['version', 'stage', 'xp', 'hp', 'streak', 'bestStreak', 'shields', 'revive'];
 var PVQ_STR_KEYS = ['createdAt', 'updatedAt', 'lastSettled'];
-var PVQ_JSON_KEYS = ['doneDays', 'bonusDays', 'pauses', 'cleared', 'boss', 'pending', 'log'];
+var PVQ_JSON_KEYS = ['doneDays', 'bonusDays', 'pauses', 'cleared', 'boss', 'pending', 'log', 'lessons'];
 
 function pvqStateToRows(st) {
   var player = [];
@@ -67,6 +74,7 @@ function pvqRowsToState(playerRows, progressRows) {
   if (!st.cleared) st.cleared = [];
   if (!st.boss) st.boss = { retryAfter: null };
   if (!st.log) st.log = [];
+  if (!st.lessons) st.lessons = {}; // { id buổi học: ngày nộp }
   st.cards = {};
   (progressRows || []).forEach(function (r) {
     if (!r[0]) return;

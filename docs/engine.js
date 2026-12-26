@@ -157,7 +157,7 @@
   function newState(today) {
     return { version: 1, createdAt: today, updatedAt: today, stage: 1, xp: 0, hp: CFG.hpMax, streak: 0, bestStreak: 0,
       shields: 0, revive: 0, lastSettled: addDays(today, -1), doneDays: [], bonusDays: {}, pauses: [], cards: {},
-      cleared: [], boss: { retryAfter: null }, pending: null, log: [] };
+      cleared: [], boss: { retryAfter: null }, pending: null, log: [], lessons: {} };
   }
   function level(xp) {
     var i = 0; while (i + 1 < LEVELS.length && xp >= LEVELS[i + 1].xp) i++;

@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   document.documentElement.classList.remove('no-js');
-  var E = window.PVQ, CONF = window.PVQ_CONFIG || {}, VER = 'v2.4';
+  var E = window.PVQ, CONF = window.PVQ_CONFIG || {}, VER = 'v2.5';
   var K = { token: 'pvq-token', api: 'pvq-api', theme: 'pvq-theme', unsaved: 'pvq-unsaved' };
   var S = { api: '', token: '', rev: 0, deck: null, st: null, today: E.localToday(), sentLogTop: null, saving: false, dirty: false, failed: false, play: null, view: '', histQ: [], hist: null };
   var $ = function (id) { return document.getElementById(id); };
@@ -114,6 +114,7 @@
     api('save', { rev: S.rev, state: JSON.parse(JSON.stringify(S.st)), logs: logs, hist: hist }).then(function (r) {
       S.saving = false;
       if (r.ok) {
+        if (r.hist < hist.length && hist.some(function (x) { return x.kind === 'lesson'; })) toast('bad', 'Sheet chưa ghi được bài học. Câu trả lời vẫn còn trên máy này, báo trợ lý kiểm tra.');
         S.rev = r.rev; S.sentLogTop = top; S.failed = false;
         S.histQ.splice(0, hist.length); if (S.histQ.length) S.dirty = true;
         if (S.dirty) { persistLocal(); pump(); return; }
@@ -155,10 +156,12 @@
       }
       var fresh = !st;
       S.st = st || E.newState(S.today);
-            showChrome(true); setSync('ok');
+            S.histQ.forEach(function (x) { if (x.kind === 'lesson') (S.st.lessons = S.st.lessons || {})[x.lesson] = x.day; }); // bài đã nộp nhưng chưa kịp lưu
+      showChrome(true); setSync('ok');
       if (!S.deck.cards.length) { renderEmptyDeck(); return; }
       var before = S.st.lastSettled, ev = E.settle(S.st, S.today);
-      renderHome(ev);
+      var deep = /^#hoc\/([\w-]+)$/.exec(location.hash);
+      if (deep) { history.replaceState(null, '', location.pathname); openLesson(deep[1]); } else renderHome(ev);
       if (restored) toast('info', 'Đã khôi phục tiến độ chưa kịp lưu lần trước.');
       if (fresh || restored || ev.length || S.st.lastSettled !== before || S.histQ.length) save();
     }).catch(function (e) {
@@ -248,7 +251,7 @@
     if (qp.backlog && !s.doneToday) al.push('<div class="alert warn">' + ic('refresh', 'sm') + '<span><b>Đang tồn ' + qp.dueTotal + ' thẻ tới hạn.</b> Hôm nay bớt từ mới (' + E.CFG.backlogNew + ' thẻ chặng + ' + E.CFG.topicNewSlow + ' chuyên đề). Xong nhiệm vụ, bấm <b>Ôn thêm</b> để gỡ tồn nhanh — mỗi lượt 10 thẻ, không thêm từ mới.</span></div>');
     if (deck.errors.length) al.push('<div class="alert warn">' + ic('alert', 'sm') + '<span><b>Kho từ trên Sheet có ' + deck.errors.length + ' dòng lỗi</b> (đã bỏ qua): ' + esc(deck.errors.slice(0, 3).join(' · ')) + '</span></div>');
     if (al.length) h += '<div class="alerts">' + al.join('') + '</div>';
-    h += '<div class="grid home">';
+    h += lessonCardHtml() + '<div class="grid home">';
 
     // Hero
     var seenPct = pct(s.seen, s.total), C = 2 * Math.PI * 42;
@@ -330,6 +333,7 @@
     h += '</div></div>' + footer();
     app.innerHTML = h;
     $('btnQuest').onclick = startQuest;
+    if ($('btnLesson')) $('btnLesson').onclick = function () { openLesson(this.getAttribute('data-lesson')); };
     if ($('btnBoss')) $('btnBoss').onclick = startBoss;
     if ($('btnTopicBoss')) $('btnTopicBoss').onclick = startTopicBoss;
     document.querySelectorAll('[data-topic]').forEach(function (b) { b.onclick = function () { startTopicStudy(b.getAttribute('data-topic')); }; });
@@ -356,6 +360,129 @@
         '<span class="tp-go">' + ic('arrow', 'sm') + '</span></button></li>';
     });
     return h + (part ? '</ul>' : '');
+  }
+
+  // ───────── buổi học (v2.5) — nội dung ở lessons.js, kết quả ghi tab History (kind = lesson) ─────────
+  var L = window.PVQ_LESSONS, LK = 'pvq-lesson';
+  function lessonStore() { return LS.json(LK) || {}; }
+  function lessonPut(id, rec) { var a = lessonStore(); a[id] = rec; LS.set(LK, JSON.stringify(a)); }
+  function lessonDone(id) { return S.st && S.st.lessons && S.st.lessons[id]; }
+  function lessonCardHtml() {
+    if (!L || !L.list.length) return '';
+    var next = L.list.filter(function (l) { return !lessonDone(l.id); })[0], done = L.list.filter(function (l) { return lessonDone(l.id); });
+    var l = next || L.list[L.list.length - 1], d = lessonStore()[l.id], half = next && d && !d.sent && Object.keys(d.ans || {}).length;
+    return '<section class="card ls-card" aria-labelledby="lsT"><span class="ls-ic">' + ic('bulb', 'lg') + '</span><div class="ls-main"><span class="eyebrow">' + esc(l.module) + '</span>' +
+      '<h2 id="lsT">' + esc(l.title) + '</h2><p class="muted">' + (next ? l.minutes + ' phút · xem hình, tự giải thích, làm bài nhỏ rồi nộp.' : 'Đã nộp ' + E.viDate(lessonDone(l.id)) + '. Buổi kế tiếp đang được soạn.') +
+      (next && done.length ? ' Đã xong ' + done.length + '/' + L.list.length + ' buổi.' : '') + '</p></div>' +
+      '<button class="btn ' + (next ? 'btn-primary' : '') + '" type="button" id="btnLesson" data-lesson="' + esc(l.id) + '">' + (half ? 'Học tiếp' : next ? 'Vào buổi học' : 'Xem lại') + ic('arrow', 'sm') + '</button></section>';
+  }
+  function openLesson(id) {
+    var l = L && L.byId(id); if (!l) { toast('warn', 'Không tìm thấy buổi học này.'); renderHome(); return; }
+    var d = lessonStore()[id] || { ans: {}, step: 0 };
+    S.lesson = { l: l, ans: d.ans || {}, step: d.step || 0 };
+    if (d.sent) renderLessonResult(); else if (lessonDone(id)) { S.lesson.ans = null; renderLessonResult(); } else renderLesson();
+  }
+  function lessonQ(q, i) {
+    var v = S.lesson.ans[q.id], h = '<fieldset class="card ls-q"><legend class="sr-only">Câu ' + (i + 1) + '</legend><span class="kind">' + esc(q.tag) + '</span><p class="ls-qt" id="lq-' + q.id + '">' + esc(q.q) + '</p>';
+    if (q.kind === 'choice') h += '<div class="ls-opts">' + q.options.map(function (o, k) {
+      return '<label class="ls-opt"><input type="radio" name="' + q.id + '" data-la="' + q.id + '" value="' + k + '"' + (String(v) === String(k) ? ' checked' : '') + '><span>' + esc(o) + '</span></label>'; }).join('') + '</div>';
+    else if (q.kind === 'number') h += '<div class="ls-num"><input type="text" inputmode="decimal" autocomplete="off" data-la="' + q.id + '" aria-labelledby="lq-' + q.id + '" value="' + esc(v || '') + '"><span>' + esc(q.unit || '') + '</span></div>';
+    else h += '<textarea class="write" maxlength="1500" data-la="' + q.id + '" aria-labelledby="lq-' + q.id + '" placeholder="Viết 1–3 câu theo cách hiểu của anh">' + esc(v || '') + '</textarea>';
+    return h + '</fieldset>';
+  }
+  function dpdInfo(n) {
+    var g = n < 10 ? 1 : n <= 90 ? 2 : n <= 180 ? 3 : n <= 360 ? 4 : 5;
+    return { g: g, bad: g >= 3 };
+  }
+  function linesSvg(b) {
+    var W = 640, H = 240, x0 = 40, x1 = 624, y0 = 14, y1 = 206, idx = b.series.map(function (s) { return s.values.map(function (v) { return v / s.values[0] * 100; }); });
+    var mx = Math.ceil(Math.max.apply(null, [].concat.apply([], idx)) / 20) * 20, n = b.months.length;
+    var X = function (i) { return x0 + (x1 - x0) * i / (n - 1); }, Y = function (v) { return y1 - (y1 - y0) * v / mx; }, h = '';
+    for (var t = 0; t <= mx; t += 50) h += '<line class="gl" x1="' + x0 + '" x2="' + x1 + '" y1="' + Y(t) + '" y2="' + Y(t) + '"/><text x="' + (x0 - 8) + '" y="' + (Y(t) + 4) + '" text-anchor="end">' + t + '</text>';
+    [0, Math.floor((n - 1) / 2), n - 1].forEach(function (i, k) { h += '<text x="' + X(i) + '" y="230" text-anchor="' + ['start', 'middle', 'end'][k] + '">' + b.months[i] + '</text>'; });
+    h += '<line class="cur" y1="' + y0 + '" y2="' + y1 + '"/>';
+    idx.forEach(function (vs, k) { h += '<polyline class="ln ' + b.series[k].color + '" points="' + vs.map(function (v, i) { return X(i).toFixed(1) + ',' + Y(v).toFixed(1); }).join(' ') + '"/><circle class="pt ' + b.series[k].color + '" r="6"/>'; });
+    return { svg: '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(b.title) + '">' + h + '</svg>', X: X, Y: Y, idx: idx };
+  }
+  function fmt(n) { return Number(n).toLocaleString('vi-VN'); }
+  function lessonBlock(b, i) {
+    if (b.t === 'p') return '<p class="ls-p">' + b.html + '</p>';
+    if (b.t === 'like') return '<div class="alert info">' + ic('bulb', 'sm') + '<span>' + b.html + '</span></div>';
+    if (b.t === 'terms') return '<dl class="ls-terms">' + b.items.map(function (x) { return '<div class="card"><dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd></div>'; }).join('') + '</dl>';
+    if (b.t === 'dpd') return '<section class="card" data-dpd><h2 class="ls-h">Số ngày quá hạn quyết định nhóm nợ</h2><p class="muted">Kéo thanh để xem nhóm nợ đổi ở đâu.</p>' +
+      '<div class="ls-dpd"><b class="dn"></b><span class="badge dg"></span><span class="badge db"></span></div><input class="ls-range" type="range" min="0" max="400" step="1" value="5" aria-label="Số ngày quá hạn">' +
+      '<div class="ls-groups" aria-hidden="true">' + [['1', '< 10'], ['2', '10–90'], ['3', '91–180'], ['4', '181–360'], ['5', '> 360']].map(function (g) { return '<span data-g="' + g[0] + '"><b>Nhóm ' + g[0] + '</b>' + g[1] + '</span>'; }).join('') + '</div>' +
+      '<p class="muted ls-note">Nợ xấu là nhóm 3–5. Thực tế còn tiêu chí định tính, buổi này tạm bỏ qua.</p></section>';
+    if (b.t === 'lines') return '<section class="card" data-lines="' + i + '"><h2 class="ls-h">' + esc(b.title) + '</h2><p class="muted">' + esc(b.note) + '</p><div class="ls-chart">' + linesSvg(b).svg + '</div>' +
+      '<input class="ls-range" type="range" min="0" max="' + (b.months.length - 1) + '" value="0" aria-label="Chọn tháng"><div class="ls-read" aria-live="polite"></div><p class="ls-end">' + ic('alert', 'sm') + esc(b.end) + '</p></section>';
+    if (b.t === 'bars') { var m = Math.max.apply(null, b.values); return '<section class="card"><h2 class="ls-h">' + esc(b.title) + '</h2><p class="muted">' + esc(b.note) + '</p><ul class="ls-bars">' + b.values.map(function (v, k) {
+      return '<li aria-label="' + esc(b.labels[k]) + ': ' + v + ' ' + esc(b.unit) + '"><span>' + esc(b.labels[k]) + '</span><i style="width:' + (v / m * 75) + '%"></i><b>' + v + '</b></li>'; }).join('') + '</ul></section>'; }
+    return '';
+  }
+  function wireBlocks(blocks) {
+    document.querySelectorAll('[data-dpd]').forEach(function (box) {
+      var r = box.querySelector('input'), up = function () {
+        var n = +r.value, d = dpdInfo(n);
+        box.querySelector('.dn').textContent = n + ' ngày'; box.querySelector('.dg').textContent = 'Nhóm ' + d.g;
+        var bd = box.querySelector('.db'); bd.textContent = d.bad ? 'Nợ xấu' : 'Chưa phải nợ xấu'; bd.className = 'badge db ' + (d.bad ? 'bad' : 'good');
+        r.setAttribute('aria-valuetext', n + ' ngày, nhóm ' + d.g + ', ' + bd.textContent);
+        box.querySelectorAll('[data-g]').forEach(function (x) { x.classList.toggle('on', +x.getAttribute('data-g') === d.g); });
+      }; r.oninput = up; up();
+    });
+    document.querySelectorAll('[data-lines]').forEach(function (box) {
+      var b = blocks[+box.getAttribute('data-lines')], c = linesSvg(b), r = box.querySelector('input'), up = function () {
+        var i = +r.value, cur = box.querySelector('.cur'); cur.setAttribute('x1', c.X(i)); cur.setAttribute('x2', c.X(i));
+        box.querySelectorAll('.pt').forEach(function (p, k) { p.setAttribute('cx', c.X(i)); p.setAttribute('cy', c.Y(c.idx[k][i])); });
+        box.querySelector('.ls-read').innerHTML = '<b>' + b.months[i] + '</b>' + b.series.map(function (s, k) { return '<span><i class="' + s.color + '"></i>' + esc(s.name) + ' <b>' + fmt(s.values[i]) + '</b> (' + Math.round(c.idx[k][i]) + ')</span>'; }).join('') + '<span>' + esc(b.row.name) + ' <b>' + b.row.values[i] + '</b></span>';
+        r.setAttribute('aria-valuetext', b.months[i]);
+      }; r.oninput = up; up();
+    });
+  }
+  function renderLesson() {
+    var P = S.lesson, l = P.l, NAMES = ['Khái niệm', 'Tự giải thích', 'Bài nhỏ'], blocks = P.step === 0 ? l.concept : P.step === 2 ? l.exercise : [], qs = P.step === 1 ? l.questions : P.step === 2 ? l.exerciseQuestions : [];
+    S.view = 'session'; S.play = null; document.body.classList.add('in-session');
+    app.innerHTML = '<div class="session lesson view-enter"><div class="s-top"><button class="icon-btn" id="lsClose" type="button" aria-label="Về trang chính">' + ic('x') + '</button>' +
+      '<div class="s-prog" role="progressbar" aria-label="Tiến độ buổi học" aria-valuemin="0" aria-valuemax="3" aria-valuenow="' + (P.step + 1) + '"><i style="width:' + pct(P.step + 1, 3) + '%"></i></div><span class="s-count">' + (P.step + 1) + '/3</span></div>' +
+      '<div class="eyebrow">' + esc(l.module) + '</div><h1 class="ls-title">' + esc(P.step ? NAMES[P.step] : l.title) + '</h1>' + (P.step ? '' : '<p class="ls-core">' + esc(l.core) + '</p>') +
+      '<div class="stack">' + blocks.map(lessonBlock).join('') + qs.map(lessonQ).join('') + '</div></div>' +
+      '<div class="dock"><div class="dock-in">' + (P.step ? '<button class="btn ls-back" type="button" id="lsBack">Quay lại</button>' : '') + '<button class="btn btn-primary ls-next" type="button" id="lsNext">' + ['Sang phần tự giải thích', 'Sang bài nhỏ', 'Nộp bài'][P.step] + ic('arrow', 'sm') + '</button></div></div>';
+    wireBlocks(blocks); window.scrollTo(0, 0);
+    var keep = function () { lessonPut(l.id, { ans: P.ans, step: P.step }); };
+    app.querySelectorAll('[data-la]').forEach(function (el) { el.oninput = function () { P.ans[el.getAttribute('data-la')] = el.value; keep(); }; });
+    var go = function (n) { P.step = n; keep(); renderLesson(); };
+    $('lsClose').onclick = function () { keep(); renderHome(); };
+    if ($('lsBack')) $('lsBack').onclick = function () { go(P.step - 1); };
+    $('lsNext').onclick = function () {
+      if (P.step < 2) { go(P.step + 1); return; }
+      var miss = L.all(l).filter(function (q) { return !String(P.ans[q.id] == null ? '' : P.ans[q.id]).trim(); }).length;
+      (miss ? confirmBox('Còn ' + miss + ' câu chưa trả lời', 'Nộp xong sẽ hiện đáp án mẫu. Anh vẫn muốn nộp?', 'Nộp bài') : Promise.resolve(true)).then(function (ok) { if (ok) submitLesson(); });
+    };
+  }
+  function submitLesson() {
+    var P = S.lesson, l = P.l;
+    if (!S.st.lessons) S.st.lessons = {};
+    S.st.lessons[l.id] = S.today;
+    lessonPut(l.id, { ans: P.ans, step: 0, sent: S.today });
+    queueHist(L.entry(l, P.ans, S.today)); save(); renderLessonResult();
+  }
+  function lessonAnswers(l, answers) {
+    return '<ol class="ls-res">' + answers.map(function (x) {
+      var q = l && L.all(l).filter(function (y) { return y.id === x.id; })[0], st = x.ok === true ? 'good' : x.ok === false ? 'bad' : '';
+      return '<li class="card"><p class="ls-qt">' + esc(x.q) + '</p>' + (st ? '<span class="badge ' + st + '">' + (x.ok ? 'Đúng' : 'Chưa đúng') + '</span>' : '') +
+        '<p class="ls-a"><small>Anh trả lời</small>' + (x.a ? esc(x.a) : '<em>Bỏ trống</em>') + '</p>' + (q ? '<p class="ls-a model"><small>Đáp án mẫu</small>' + esc(q.model) + '</p>' : '') + '</li>';
+    }).join('') + '</ol>';
+  }
+  function renderLessonResult() {
+    var P = S.lesson, l = P.l, e = P.ans && L.entry(l, P.ans, S.today);
+    S.view = 'lesson'; S.play = null; document.body.classList.remove('in-session');
+    app.innerHTML = '<div class="page lesson view-enter" style="max-width:720px"><button class="btn-text back" type="button" id="lsHome">' + ic('arrow', 'sm flip') + 'Trang chính</button>' +
+      '<div class="eyebrow">' + esc(l.module) + '</div><h1 class="ls-title">Đã nộp: ' + esc(l.title) + '</h1>' +
+      '<p class="muted">' + (e ? 'Câu có đáp án máy: đúng ' + e.score + '. Câu tự viết: so với đáp án mẫu bên dưới, trợ lý sẽ đọc bài trên Sheet và nhận xét sau.' : 'Bài này nộp ở thiết bị khác. Câu trả lời nằm trong Lịch sử học.') + '</p>' +
+      (e ? lessonAnswers(l, e.answers) : '') + '<div class="row" style="margin-top:16px"><button class="btn" type="button" id="lsAgain">' + ic('refresh', 'sm') + 'Làm lại từ đầu</button><button class="btn" type="button" id="lsHist">' + ic('history', 'sm') + 'Lịch sử học</button></div></div>' + footer();
+    window.scrollTo(0, 0);
+    $('lsHome').onclick = function () { renderHome(); };
+    $('lsHist').onclick = openHistory;
+    $('lsAgain').onclick = function () { S.lesson = { l: l, ans: {}, step: 0 }; lessonPut(l.id, { ans: {}, step: 0 }); renderLesson(); };
   }
 
   // ───────── phiên học ─────────
@@ -686,7 +813,7 @@
   // ───────── lịch sử học: xem lại phiên trước để ôn tập ─────────
   // Nguồn: tab History trên Sheet. Nhiệm vụ/boss → gửi kèm lệnh save (hàng đợi S.histQ, không mất khi mạng lỗi);
   // câu thật/bài boss → server tự lưu ngay khi AI chấm xong (review keep:true).
-  var HK = { quest: ['target', 'Nhiệm vụ ngày'], 'boss-quiz': ['swords', 'Boss · trắc nghiệm'], sentence: ['pen', 'Câu thật'], boss: ['swords', 'Bài viết boss'] };
+  var HK = { quest: ['target', 'Nhiệm vụ ngày'], 'boss-quiz': ['swords', 'Boss · trắc nghiệm'], sentence: ['pen', 'Câu thật'], boss: ['swords', 'Bài viết boss'], lesson: ['bulb', 'Buổi học'] };
   function queueHist(e) { S.histQ.push(e); }
   function histCards(items) {
     return (items || []).map(function (x) {
@@ -750,17 +877,18 @@
     days.forEach(function (d) {
       h += '<section class="hist-day" aria-label="' + esc(dayLabel(d)) + '"><h2 class="hist-dh">' + ic('calendar', 'sm') + esc(dayLabel(d)) + '</h2><div class="hist-list">';
       by[d].forEach(function (it) {
-        var ai = it.kind === 'sentence' || it.kind === 'boss', k = HK[it.kind] || ['history', it.kind], rv = it.data && it.data.review;
+        var ls = it.kind === 'lesson', ai = it.kind === 'sentence' || it.kind === 'boss', k = HK[it.kind] || ['history', it.kind], rv = it.data && it.data.review;
         var open = ai && firstAi && rv; if (open) firstAi = false;
         var sc = ai ? (rv ? rv.score : Number(it.score) || 0) : null, scCls = ai ? (sc >= 16 ? 'good' : sc >= 11 ? 'warn' : 'bad') : '';
         var badge = ai ? '<span class="badge ' + scCls + '">' + sc + '/20</span>' : '<span class="badge">' + esc(it.score) + ' đúng</span>';
-        var sub = ai ? '<span class="hi-sub" lang="en">' + esc(it.text) + '</span>' : '<span class="hi-sub">' + esc(missLine(it)) + '</span>';
+        var sub = ai ? '<span class="hi-sub" lang="en">' + esc(it.text) + '</span>' : '<span class="hi-sub">' + esc(ls ? it.stage : missLine(it)) + '</span>';
         h += '<details class="card hist-item k-' + esc(it.kind) + '"' + (open ? ' open' : '') + '><summary><span class="hi-ic">' + ic(k[0], 'sm') + '</span>' +
           '<span class="hi-main"><b>' + esc(k[1]) + '</b>' + sub + '</span>' + badge + '<span class="hi-chev">' + ic('chevron', 'sm') + '</span></summary><div class="hi-body">';
         if (ai && rv) {
           if (it.kind === 'boss' && it.data.prompt) h += '<div class="boss-prompt" lang="en">' + esc(it.data.prompt) + '</div>';
           h += reviewHtml(rv, it.text, [it.data.model, it.time ? new Date(it.time).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : ''].filter(Boolean).join(' · '));
         } else if (ai) h += '<div class="ai-orig" lang="en">' + esc(it.text) + '</div>';
+        else if (ls) h += lessonAnswers(L.byId(it.data.lesson), it.data.answers || []);
         else h += reviewList(histCards(it.data && it.data.items));
         h += '</div></details>';
       });

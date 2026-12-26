@@ -2,7 +2,7 @@
  * Gọi: POST body JSON (Content-Type text/plain để tránh CORS preflight) { action, token, ... }.
  * Bảo mật: mã khóa lưu ở Script Properties (PVQ_TOKEN), KHÔNG nằm trong repo. Lần đầu: action 'init' đặt mã (chỉ khi chưa có).
  * Logic game KHÔNG ở đây — chạy ở trình duyệt/CLI (docs/engine.js). Server chỉ lưu/đọc + chống ghi đè (rev). */
-var PVQ_VER = '1.2';
+var PVQ_VER = '1.3';
 
 function doGet() { return pvqJson_({ ok: true, app: 'po-vocab-quest', ver: PVQ_VER }); }
 
@@ -150,11 +150,11 @@ function pvqHistAppend_(entries) {
   } catch (e) { return 0; }
 }
 
-/** action 'history' — { kind?: 'ai'|'quest'|'all', offset?, limit? } → mục mới nhất trước. */
+/** action 'history' — { kind?: 'ai'|'quest'|'lesson'|'all', offset?, limit? } → mục mới nhất trước. */
 function pvqHistory_(req) {
   var sh = pvqHistSheet_(), last = sh.getLastRow();
   var rows = last < 2 ? [] : sh.getRange(2, 1, last - 1, PVQ_TABS.History.length).getDisplayValues();
-  var want = req.kind === 'ai' ? ['sentence', 'boss'] : req.kind === 'quest' ? ['quest', 'boss-quiz'] : PVQ_HIST_KINDS;
+  var want = req.kind === 'ai' ? ['sentence', 'boss'] : req.kind === 'quest' ? ['quest', 'boss-quiz'] : req.kind === 'lesson' ? ['lesson'] : PVQ_HIST_KINDS;
   var list = [];
   for (var i = rows.length - 1; i >= 0; i--) if (rows[i][0] && want.indexOf(rows[i][2]) >= 0) list.push(rows[i]);
   var offset = Math.max(0, Number(req.offset) || 0), limit = Math.max(1, Math.min(100, Number(req.limit) || 30));
